@@ -19,7 +19,7 @@ export async function writeNewJsonBundle(options, prepare, requireBundle) {
     await link(staging, plan.outputPath);
     requireBundle((await readFile(plan.outputPath, 'utf8')) === savedJson(plan.bundle),
       'READBACK', 'Output readback differs. Preserve the destination and investigate; do not overwrite it.');
-    return { status: 'written', outputPath: plan.outputPath, contentDigest: plan.bundle.contentDigest,
+    return { status: 'written', outputPath: plan.outputPath, contentDigest: plan.bundle.contentDigest ?? plan.bundle.integrity.contentDigest,
       readiness: plan.bundle.readiness, executionReadiness: false, consumerExecution: 'not-verified' };
   } finally { await unlink(staging); }
 }

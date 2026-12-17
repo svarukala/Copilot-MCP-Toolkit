@@ -1,12 +1,17 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { secretIssues } from './validation.js';
+import { consumerExports } from './help.js';
 
 const context = new AsyncLocalStorage();
 function backendSummary(backend) {
   if (!backend) return '';
+  if (backend.auth === 'anonymous') return 'Backend: anonymous JSON; caller authorization remains required.\n';
+  if (backend.auth === 'oauth-client-credentials-v1') return 'Backend: OAuth client credentials (oauth-client-credentials-v1); shared application access, not per-user access.\n';
+  if (backend.auth === 'oauth-authorization-code-v1') return 'Backend: OAuth authorization code with PKCE (oauth-authorization-code-v1); per-user connection and consent required.\n';
+  if (backend.auth === 'entra-obo-v1') return 'Backend: Entra on-behalf-of (entra-obo-v1); delegated user access and consent required.\n';
   const key = backend.apiKey;
-  return key ? `Backend: API key in ${key.headerName ? 'header' : 'query'} ${safe(key.headerName ?? key.queryParameterName)}; shared entitlement, not per-user access\nKey Vault: ${safe(key.keyVaultResourceId)}\nSecret reference: ${safe(key.secretIdentifier)}\nSecret identity: ${safe(key.identityResourceId)}; tenant: ${safe(key.tenantId)}\nNo secret resolution or role grants; unresolved credentials prevent startup. Review platform diagnostics and rotation separately.\n`
-    : 'Backend: anonymous JSON; caller authorization remains required.\n';
+  if (backend.auth !== 'api-key' || !key) return 'Backend: unknown authentication; stop and review the full plan.\n';
+  return `Backend: API key in ${key.headerName ? 'header' : 'query'} ${safe(key.headerName ?? key.queryParameterName)}; shared entitlement, not per-user access\nKey Vault: ${safe(key.keyVaultResourceId)}\nSecret reference: ${safe(key.secretIdentifier)}\nSecret identity: ${safe(key.identityResourceId)}; tenant: ${safe(key.tenantId)}\nNo secret resolution or role grants; unresolved credentials prevent startup. Review platform diagnostics and rotation separately.\n`;
 }
 const commands = ['mcp-account-switch', 'mcp-host-account-switch', 'mcp-reconcile', 'mcp-discover', 'mcp-proof', 'mcp-qualification', 'mcp-resume', 'mcp-validation-run', 'mcp-execution-run'];
 const plans = ['mcp-account-plan', 'mcp-reconcile-plan', 'mcp-discovery-plan', 'mcp-proof-plan', 'mcp-qualification-plan', 'mcp-resume',
@@ -75,7 +80,9 @@ function emit(state, message, force = false) {
 }
 export function configureCliFeedback(command, { progress, summary }) {
   if (progress !== undefined && !commands.includes(command)) throw new Error('--progress is supported only for standalone account-switch, reconcile, discover, proof and qualification.');
-  if (summary !== undefined && !plans.includes(command)) throw new Error('--summary is supported only for standalone account, reconcile, discovery, proof and qualification plans.');
+  if (summary !== undefined && !plans.includes(command) && !consumerExports.get(command)?.flags.includes('summary')) {
+    throw new Error('--summary is supported only for designated plans, validation next and resume.');
+  }
   const state = context.getStore();
   if (!state) return;
   state.progress = progress === true;
@@ -127,7 +134,7 @@ export function cliPlanSummary(plan) {
     const acknowledgement = plan.review?.unscannedRiskAcknowledgement ?? scanPolicy.unscannedRiskAcknowledgement;
     writeFeedback(state, `[unscanned deployment risk]\nScanning/SBOM: not-run, not clean; vulnerable components may be deployed.\nAcknowledgement: ${safe(acknowledgement ?? 'absent in historical evidence')}\nImage integrity, nonroot smoke and no-replay guards still apply.\n`);
   }
-  const settings = plan.bundle?.settingsReview ?? plan.bundle?.preparation?.settingsReview;
+  const settings = plan.bundle?.settingsReview ?? plan.bundle?.preparation?.settingsReview ?? plan.manifest?.onboarding?.settingsReview;
   if (settings) writeFeedback(state, `[SSO settings checkpoint]\nSettings: ${safe(settings.status)}; provider readback: not performed.\nPortal scope: ${safe(settings.expected.portalScope ?? 'missing')}\nReview the existing registration and app binding in Developer Portal. Pending settings permit only an explicitly unverified local draft; operator attestation is not consumer readiness.\n`);
   if (state.command === 'mcp-build-recovery-plan' && plan.scope?.kind === 'mcp-build-recovery-plan') {
     const scope = plan.scope;
@@ -186,7 +193,18 @@ export function cliPlanSummary(plan) {
     let host = gateway ? `APIM: ${safe(gateway.serviceName)}; resource group: ${safe(gateway.resourceGroup)}; path: ${safe(gateway.path)}\nGateway principal: ${safe(gateway.principalId)}; audience: ${safe(gateway.audience)}; role: ${safe(gateway.role)}\n`
       : plan.review.recipe === 'functions-sdk-v1' ? 'Functions PUBLIC PREVIEW: Linux FC1, managed-identity storage, source-only release.\n' : '';
     host += `Npm registry: ${safe(plan.review.npmRegistryUrl)}; credential-free downloads only, separate install/build approval required.\nImage inputs: ${safe(plan.review.imageBuild?.status)}; no build or scan is performed.\nScaling: ${safe(plan.review.scaling?.profile ?? 'host-specific')}; cost and cold starts need separate review.\n`;
-    writeFeedback(state, `[SDK hosting recipe summary]\nRecipe: ${safe(plan.review.recipe)}\nOperation: save local source and deployment review files only\nNew destination: ${safe(plan.outputPath)}\nApp: ${safe(plan.review.target.appName)}\nTenant: ${safe(plan.review.target.tenantId)}\nSubscription: ${safe(plan.review.target.subscriptionId)}\nResource group: ${safe(plan.review.target.resourceGroup)}\n${host}Access: Entra sign-in required${gateway ? '; independent signed gateway token also required' : '; no APIM'}\n${backendSummary(plan.review.backend)}Tools: ${plan.review.toolDefinitions.length} owner-reviewed fixed GETs; annotations are not observed evidence.\nNo install, image build/push, cloud operation or endpoint call.\nEXACT approvalToken: ${safe(plan.approvalToken)}\nReview all generated files on stdout before creating the project.\n`);
+    const review = plan.status === 'preview' ? safe(plan.next)
+      : `EXACT approvalToken: ${safe(plan.approvalToken)}\nReview all generated files on stdout before creating the project.`;
+    writeFeedback(state, `[SDK hosting recipe summary]\nRecipe: ${safe(plan.review.recipe)}\nOperation: save local source and deployment review files only\nNew destination: ${safe(plan.outputPath)}\nApp: ${safe(plan.review.target.appName)}\nTenant: ${safe(plan.review.target.tenantId)}\nSubscription: ${safe(plan.review.target.subscriptionId)}\nResource group: ${safe(plan.review.target.resourceGroup)}\n${host}Access: Entra sign-in required${gateway ? '; independent signed gateway token also required' : '; no APIM'}\n${backendSummary(plan.review.backend)}Tools: ${plan.review.toolDefinitions.length} owner-reviewed fixed GETs; annotations are not observed evidence.\nNo install, image build/push, cloud operation or endpoint call.\n${review}\n`);
+    return;
+  }
+  if (plan.action === 'mcp-consumer-bundle') {
+    writeFeedback(state, `[consumer draft summary]\nConsumer: ${safe(plan.manifest.consumer)}; gaps: ${plan.manifest.gaps.length}\nNew destination: ${safe(plan.outputPath)}\n${plan.effects.map(safe).join('\n')}\nEXACT approvalToken: ${safe(plan.approvalToken)}\nReview all exported metadata on stdout. This draft does not establish consumer readiness.\n`);
+    return;
+  }
+  if (plan.action === 'mcp-consumer-handoff-bundle') {
+    const b = plan.bundle;
+    writeFeedback(state, `[consumer handoff summary]\nNew private JSON: ${safe(plan.outputPath)}\nEndpoint: ${safe(b.endpoint.url)}; authentication: ${safe(b.authentication.type)}\nObserved tools: ${b.tools.length}; metadata: ${safe(plan.metadataFreshness)}; expires: ${safe(b.observation.expiresAt)}\nReview untrusted metadata on stdout before export. No calls, registration, consumer verification or proof replay.\nEXACT approvalToken: ${safe(plan.approvalToken)}\n`);
     return;
   }
   if (plan.action === 'mcp-auth-execution') {

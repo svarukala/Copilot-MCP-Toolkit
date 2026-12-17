@@ -10,6 +10,8 @@ import { boundedSnapshot, metadataDigest, savedJson } from '../src/anonymous-met
 import { planConsumerBundle, writeConsumerBundle, readConsumerBundle, consumerNextSteps } from '../src/mcp-consumer.js';
 import { guidedOnboarding, continueConsumerSelection } from '../src/guided-onboarding.js';
 import { planAuthRegistrationBundle, writeAuthRegistrationBundle } from '../src/mcp-auth-registration.js';
+import { planConsumerHandoff, writeConsumerHandoff, validateConsumerHandoff } from '../src/mcp-consumer-handoff.js';
+import { main } from '../bin/copilot-mcp.js';
 
 const tenant = '11111111-1111-4111-8111-111111111111';
 const client = '22222222-2222-4222-8222-222222222222';
@@ -75,6 +77,82 @@ async function fixture(t, { fresh = false, capture = true } = {}) {
     options: { workspaceRoot: root, config: path.join(root, 'consumer.json'), output: path.join(root, 'export') },
     guided: { workspaceRoot: root, config: path.join(root, 'onboarding.json'), output: path.join(root, 'onboarding') } };
 }
+test('consumer plans separate approval summaries from JSON and export only bound observed metadata', async t => {
+  const f = await fixture(t);
+  t.mock.method(globalThis, 'fetch', () => assert.fail('Consumer export must stay offline'));
+  const stdout = [], stderr = [];
+  t.mock.method(process.stdout, 'write', value => { stdout.push(String(value)); return true; });
+  t.mock.method(process.stderr, 'write', value => { stderr.push(String(value)); return true; });
+  const run = async (command, options, status, ...flags) => {
+    assert.equal(await main([command, '--workspace-root', f.root, '--config', options.config,
+      '--output', options.output, '--json', ...flags]), status, stdout.join(''));
+    return { result: JSON.parse(stdout.splice(0).join('')), summary: stderr.splice(0).join('') };
+  };
+  const draft = await run('mcp-consumer-plan', f.options, 0, '--summary');
+  assert.ok(draft.summary.includes(draft.result.approvalToken));
+  assert.match(draft.summary, /Consumer: fcc/);
+  const options = { config: path.join(f.root, 'export.json'), output: path.join(f.root, 'handoff.json') };
+  await writeFile(options.config, 'not-json-private-value');
+  const invalid = await run('mcp-consumer-handoff-plan', options, 1);
+  assert.equal(invalid.result.code, 'INVALID_JSON');
+  assert.doesNotMatch(invalid.result.error, /private-value/);
+  await writeFile(options.config, savedJson({ schemaVersion: 1, source: f.fcc.source, review: { metadataApprovedForExport: true } }));
+  const { result: plan, summary } = await run('mcp-consumer-handoff-plan', options, 0, '--summary');
+  assert.ok(summary.includes(plan.approvalToken));
+  assert.equal(plan.metadataFreshness, 'valid');
+  const capture = JSON.parse(await readFile(path.join(f.root, 'capture.json')));
+  assert.equal(plan.bundle.observation.captureDigest, capture.receiptDigest);
+  assert.equal(plan.bundle.observation.sourceDescriptorDigest, capture.source.descriptorDigest);
+  assert.equal(plan.bundle.authentication.resourceClientId, client);
+  assert.deepEqual(plan.bundle.tools, [tool]);
+  assert.ok(!savedJson(plan.bundle).includes(user));
+  assert.doesNotMatch(savedJson(plan.bundle), /discoveryPlan|registrationId|approvalToken|operator@example/);
+  const failed = await run('mcp-consumer-handoff-bundle', options, 1, '--approve', 'wrong');
+  assert.equal(failed.result.code, 'MCP_CONSUMER_HANDOFF_APPROVAL_REQUIRED');
+  const written = await run('mcp-consumer-handoff-bundle', options, 0, '--approve', plan.approvalToken);
+  assert.equal(written.result.contentDigest, plan.bundle.integrity.contentDigest);
+  const exported = JSON.parse(await readFile(options.output));
+  assert.deepEqual(validateConsumerHandoff(exported).handoff, plan.bundle);
+  assert.equal(exported.readiness.proofReplayAuthorized, false);
+  const repeat = await run('mcp-consumer-handoff-bundle', options, 1, '--approve', plan.approvalToken);
+  assert.equal(repeat.result.code, 'MCP_CONSUMER_HANDOFF_OUTPUT_EXISTS');
+});
+
+test('neutral handoff keeps stale anonymous observations historical and binds approval to source and destination', async t => {
+  const f = await fixture(t, { capture: false });
+  const config = { schemaVersion: 1, source: { descriptorFile: 'descriptor.json', captureFile: 'capture.json' },
+    review: { metadataApprovedForExport: true } };
+  const options = { ...f.options, output: path.join(f.root, 'handoff.json') };
+  await writeFile(options.config, savedJson(config));
+  const definition = { schemaVersion: 1, kind: 'existing-mcp', server: { id: tenant, name: 'Synthetic public' },
+    endpoint: 'https://synthetic.example.com/mcp', inbound: { type: 'anonymous' } };
+  const { descriptor } = await prepareMcpServer(definition);
+  const descriptorPath = path.join(f.root, 'descriptor.json'), capturePath = path.join(f.root, 'capture.json');
+  const tools = { tools: [{ ...tool, annotations: { readOnlyHint: false } }] };
+  const body = { schemaVersion: 1, kind: 'standalone-mcp-tools-capture', source: descriptor, discoveryPlan: planMcpDiscovery(descriptor),
+    capturedAt: '2025-01-01T00:00:00.000Z', tools, toolsDigest: digest(tools), evidence: 'observed-discovery', protocolVersion: '2025-03-26' };
+  await writeFile(capturePath, savedJson({ ...body, receiptDigest: digest(body) }));
+  await assert.rejects(planConsumerHandoff(options), { code: 'MCP_CONSUMER_HANDOFF_CAPTURE_MISMATCH' });
+  await writeFile(descriptorPath, savedJson(descriptor));
+  const plan = await planConsumerHandoff(options);
+  assert.equal(plan.metadataFreshness, 'stale');
+  assert.equal(plan.bundle.observation.expiresAt, '2025-01-02T00:00:00.000Z');
+  assert.deepEqual(plan.bundle.authentication, { type: 'anonymous' });
+  assert.deepEqual(plan.bundle.tools, tools.tools);
+  const approved = { ...options, approval: plan.approvalToken };
+  await assert.rejects(writeConsumerHandoff({ ...approved, output: path.join(f.root, 'other.json') }),
+    { code: 'MCP_CONSUMER_HANDOFF_APPROVAL_REQUIRED' });
+  body.capturedAt = new Date(Date.now() - 1000).toISOString();
+  await writeFile(capturePath, savedJson({ ...body, receiptDigest: digest(body) }));
+  await assert.rejects(writeConsumerHandoff(approved), { code: 'MCP_CONSUMER_HANDOFF_APPROVAL_REQUIRED' });
+  await writeFile(capturePath, savedJson({ ...body, receiptDigest: digest(body), tools: { tools: [tool] } }));
+  await assert.rejects(planConsumerHandoff(options), { code: 'METADATA_MISMATCH' });
+  await assert.rejects(planConsumerHandoff({ ...options, output: path.resolve(f.root, '..', 'escape.json') }), /workspace-root/);
+  config.review.metadataApprovedForExport = false;
+  await writeFile(options.config, savedJson(config));
+  await assert.rejects(planConsumerHandoff(options), { code: 'MCP_CONSUMER_HANDOFF_INPUT' });
+});
+
 function prompt(consumer, stopAt) {
   let output = '', reviews = 0;
   return { output: { write: value => { output += value; } }, get text() { return output; },

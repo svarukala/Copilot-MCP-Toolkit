@@ -1,4 +1,6 @@
 import { toolSchemaIssues } from './mcp-tools.js';
+import { commandFamilies } from './help.js';
+export const wiqdGuidanceVersion = '1.4.0';
 export function standaloneCapabilities() { return {
 toolAnnotations: {
       nativeApim: { apiVersion: '2025-09-01-preview', configuration: 'not-exposed-by-reviewed-public-tool-contract',
@@ -8,9 +10,14 @@ toolAnnotations: {
       exports: 'all-observed-tools-without-safety-inference', advisoryOnly: true,
       consumerPromptBehaviorVerified: false, historicalEvidenceModified: false,
     },
+consumerHandoff: {
+      contractVersion: 1, commands: commandFamilies.consumerHandoff,
+      input: 'matching-descriptor-and-observed-capture', output: 'mcp-consumer-handoff',
+      authentication: ['anonymous', 'entra'], freshnessHours: 24, stale: 'historical-only',
+      networkCalls: false, executionReadiness: false, proofReplayAuthorized: false, publicLibrary: false,
+    },
 consumerOnboarding: {
-      contractVersion: 1, commands: ['mcp-onboard-schema', 'mcp-onboard',
-        'mcp-consumer-schema', 'mcp-consumer-plan', 'mcp-consumer-bundle'],
+      contractVersion: 1, commands: commandFamilies.consumerOnboarding,
       choices: ['fcc', 'plugin', 'none'], authentication: 'shared-existing-entra-sso-executor',
       input: 'prepared-private-fcc-and-auth-registration-configs', resumable: true,
       registrationReuse: true, exactPhaseReviews: true, automaticRetry: false,
@@ -101,6 +108,8 @@ recipeArtifacts: {
     },
 hostingRecipes: {
       commands: ['mcp-hosting-schema', 'mcp-hosting-plan', 'mcp-hosting-create'],
+      compactPlan: { flag: '--compact', commands: ['mcp-hosting-plan', 'mcp-container-apps-plan'],
+        artifactHashes: 'sha256', fullPlanRequiredForApproval: true },
       recipes: ['container-apps-direct-v1', 'container-apps-apim-v1', 'app-service-container-v1', 'functions-sdk-v1'],
       functions: 'public-preview-linux-flex-consumption-stateless-custom-handler',
       gateway: 'inherited-HTTP-proxy-with-independent-signed-managed-identity-and-delegated-caller',
@@ -158,7 +167,7 @@ guidedSetup: {
     },
 authWiqdHandoff: {
       contractVersion: 1, commands: ['mcp-auth-wiqd-schema', 'mcp-auth-wiqd-plan', 'mcp-auth-wiqd-bundle'],
-      status: 'local-handoff-for-user-managed-WIQD', guidanceVersion: '0.18.0',
+      status: 'local-handoff-for-user-managed-WIQD', guidanceVersion: wiqdGuidanceVersion,
       authentication: ['entra-sso-review-data', 'oauth-pkce-review-data', 'existing-reference-import'],
       windowsWorkflow: true, linuxRequired: false, toolkitManagedAuthentication: false,
       projectIsolatedAuthentication: false, projectEdits: false, subprocesses: false, networkCalls: false,

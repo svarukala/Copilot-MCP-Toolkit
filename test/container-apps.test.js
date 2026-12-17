@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, readFile, writeFile, readdir, rm } from 'node:fs/promises';
@@ -71,6 +72,7 @@ test('generation binds reviewed source, destination and target without APIM or e
   const options = await workspace(t);
   const plan = await planContainerApps(options);
   assert.equal(plan.review.evidence, 'generated-definitions-not-observed-tools-list');
+  assert.match(plan.review.limitations.join(' '), /parameter-free GETs/);
   assert.equal(plan.review.toolDefinitions[0].annotations.readOnlyHint, true);
   assert.match(plan.files['runtime.js'], /jwtVerify/);
   assert.equal(plan.files.Dockerfile, undefined);
@@ -132,6 +134,33 @@ test('CLI exposes closed recipe commands and keeps summaries separate from JSON'
   chunks.length = 0;
   assert.notEqual(await main(['mcp-container-apps-schema', '--allow-cloud', '--json']), 0);
   assert.doesNotThrow(() => JSON.parse(chunks.join('')));
+});
+
+test('compact hosting previews hash every full-plan file but cannot authorize creation', async t => {
+  const options = await workspace(t);
+  await writeFile(options.config, await readFile(new URL('../examples/mcp/container-apps-query-dates.json', import.meta.url)));
+  const args = ['--workspace-root', options.workspaceRoot, '--config', options.config, '--output', options.output, '--json'];
+  const stdout = [], stderr = [];
+  t.mock.method(process.stdout, 'write', value => { stdout.push(String(value)); return true; });
+  t.mock.method(process.stderr, 'write', value => { stderr.push(String(value)); return true; });
+  const full = await planContainerApps(options);
+  assert.match(full.review.limitations.join(' '), /inline scalar query/);
+  assert.doesNotMatch(full.review.limitations.join(' '), /parameter-free/);
+  for (const command of ['mcp-hosting-plan', 'mcp-container-apps-plan']) {
+    assert.equal(await main([command, ...args, '--summary', '--compact']), 0);
+    const preview = JSON.parse(stdout.splice(0).join(''));
+    assert.equal(preview.files, undefined);
+    assert.equal(preview.approvalToken, undefined);
+    assert.deepEqual(preview.review, full.review);
+    assert.deepEqual(preview.artifactHashes, Object.fromEntries(Object.entries(full.files).map(([file, contents]) =>
+      [file, `sha256:${createHash('sha256').update(contents).digest('hex')}`])));
+    assert.match(stderr.join(''), /without --compact/);
+    assert.doesNotMatch(stderr.join(''), /EXACT approvalToken/);
+  }
+  assert.equal(await main(['mcp-hosting-create', ...args, '--compact', '--approve', full.approvalToken]), 1);
+  assert.match(JSON.parse(stdout.splice(0).join('')).error, /--compact/);
+  assert.equal(await main(['mcp-hosting-create', ...args, '--approve', 'wrong']), 1);
+  assert.equal(JSON.parse(stdout.join('')).code, 'MCP_CONTAINER_APPS_APPROVAL_REQUIRED');
 });
 
 test('actual MCP SDK publishes accurate hints and invokes only the fixed reviewed GET', async t => {

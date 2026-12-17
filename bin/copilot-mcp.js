@@ -7,10 +7,10 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TOOLKIT_ROOT, assertProjectPath, resolveWorkspaceRoot, withCliWorkspace } from '../src/config.js';
 import { createPrompter, guidedArguments } from '../src/guided.js';
-import { runAzureCommand } from '../src/azure.js';
+import { runAzureCommand, sanitizeProvisioningErrorCode } from '../src/azure.js';
 import { capabilities } from '../src/machine-contract.js';
 import { mcpServerInputSchema } from '../src/mcp-server.js';
-import { HELP } from '../src/help.js';
+import { HELP, consumerExports } from '../src/help.js';
 export { approvalToken } from '../src/contract.js';
 function print(value, json) {
   cliPlanSummary(value);
@@ -47,7 +47,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
         ...['project', 'output', 'config', 'workspace-root', 'phase', 'consumer', 'tenant-id', 'approve',
           'subscription-id', 'account-name', 'archive', 'sha256', 'persistence'].map(key => [key, { type: 'string' }]),
         ...['json', 'help', 'version', 'interactive', 'allow-cloud', 'allow-network', 'allow-local', 'allow-provider', 'confirm-identity',
-          'experimental-configuration', 'use-device-code', 'progress', 'summary'].map(key => [key, { type: 'boolean' }]),
+          'experimental-configuration', 'use-device-code', 'progress', 'summary', 'compact'].map(key => [key, { type: 'boolean' }]),
       ]),
     });
     json = Boolean(options.json);
@@ -55,6 +55,9 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (options.version) { print(json ? { version: '0.1.0' } : '0.1.0', json); return 0; }
     if (positionals.length > 1) throw new Error('Only one command is accepted.');
     let command = positionals[0] ?? 'init';
+    if (options.compact && !['mcp-container-apps-plan', 'mcp-hosting-plan'].includes(command)) {
+      throw new Error('--compact is supported only for mcp-container-apps-plan and mcp-hosting-plan.');
+    }
     if (command === 'init') {
       if (json || !process.stdin.isTTY || !process.stderr.isTTY) throw new Error('Guided review requires a terminal. Use the explicit commands with --json in automation.');
       prompter = createPrompter();
@@ -102,19 +105,20 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       print(result, true);
       return result.status === 'onboarding-paused' ? 2 : 0;
     }
-    if (['mcp-consumer-schema', 'mcp-consumer-plan', 'mcp-consumer-bundle'].includes(command)) {
-      const kind = command.slice('mcp-consumer-'.length);
-      const allowed = kind === 'schema' ? ['json'] : ['workspace-root', 'config', 'output', 'json',
-        ...(kind === 'bundle' ? ['approve'] : ['summary'])];
+    if (consumerExports.has(command)) {
+      const { handoff, kind, flags: allowed } = consumerExports.get(command);
       if (Object.keys(options).some(key => !allowed.includes(key)) || kind !== 'schema'
         && (!workspaceRoot || !options.config || !options.output)) {
-        throw new Error('Consumer export requires --workspace-root --config --output NEWDIR; bundle also requires exact --approve. No live effects.');
+        throw new Error(`Consumer export requires --workspace-root --config --output ${handoff ? 'NEW.json' : 'NEWDIR'}; bundle also requires exact --approve. No live effects.`);
       }
-      const consumer = await import('../src/mcp-consumer.js');
-      if (kind === 'schema') { print(consumer.consumerSchema, true); return 0; }
-      print(await (kind === 'plan' ? consumer.planConsumerBundle : consumer.writeConsumerBundle)({
-        workspaceRoot, config: options.config, output: options.output, approval: options.approve,
-      }), true);
+      const selected = { workspaceRoot, config: options.config, output: options.output, approval: options.approve };
+      if (handoff) {
+        const { consumerHandoffInputSchema, planConsumerHandoff, writeConsumerHandoff } = await import('../src/mcp-consumer-handoff.js');
+        print(kind === 'schema' ? consumerHandoffInputSchema : await (kind === 'plan' ? planConsumerHandoff : writeConsumerHandoff)(selected), true);
+      } else {
+        const { consumerSchema, planConsumerBundle, writeConsumerBundle } = await import('../src/mcp-consumer.js');
+        print(kind === 'schema' ? consumerSchema : await (kind === 'plan' ? planConsumerBundle : writeConsumerBundle)(selected), true);
+      }
       return 0;
     }
     if (['mcp-build-recovery-schema', 'mcp-build-recovery-plan', 'mcp-build-recovery-run'].includes(command)) {
@@ -390,7 +394,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-container-apps-schema', 'mcp-container-apps-plan', 'mcp-container-apps-create',
       'mcp-hosting-schema', 'mcp-hosting-plan', 'mcp-hosting-create'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan'), hosting = command.startsWith('mcp-hosting-');
-      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? ['summary'] : ['approve'])];
+      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? ['summary', 'compact'] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.config || !options.output)) {
         throw new Error('Hosting schema accepts --json only. Plan/create requires --workspace-root, --config and a new --output directory; create also needs exact --approve. Local source generation only.');
@@ -399,7 +403,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       if (schema) print(hosting ? recipe.hostingSchema : recipe.containerAppsSchema, true);
       else print(await (hosting ? planning ? recipe.planHostingRecipe : recipe.writeHostingRecipe
         : planning ? recipe.planContainerApps : recipe.writeContainerApps)({
-        config: options.config, output: options.output, workspaceRoot, approval: options.approve,
+        config: options.config, output: options.output, workspaceRoot, approval: options.approve, compact: options.compact,
       }), true);
       return 0;
     }
@@ -780,12 +784,16 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     const diagnostics = standaloneMcp ? failureTools.mcpFailureDiagnostics(error.diagnostics) : error.diagnostics;
     const checkpoint = standaloneMcp ? failureTools.mcpFailureGuidance(diagnostics,
       error.invocationStatus === 'unknown' ? 'unknown-no-replay' : undefined) ?? checkpoints[error.code] : undefined;
-    if (json) print({ success: false, error: error.message,
-      ...(/^MCP_(?:ARCHIVE|RECOVERY|PERSISTENCE|DIAGNOSIS|FCC|VALIDATION)_/.test(error.code ?? '') ? { code: error.code } : {}),
-      ...(error.code === 'PROOF_CAPTURE_INVALID'
-      ? { code: error.code, field: 'capture', reason: error.reason } : {}),
+    const code = typeof error.code === 'string' && (/^MCP_[A-Z0-9_]{1,80}$/.test(error.code)
+      || Object.hasOwn(checkpoints, error.code) || sanitizeProvisioningErrorCode(error.code)
+      || ['INVALID_CONFIG', 'METADATA_INVALID', 'METADATA_STALE', 'METADATA_MISMATCH', 'PROOF_CAPTURE_INVALID',
+        'CONTROL_VALIDATION', 'SENSITIVE_INPUT', 'LIMIT', 'ENDPOINT_BLOCKED', 'ENOENT', 'EEXIST', 'EACCES', 'EPERM'].includes(error.code))
+      ? error.code : error instanceof SyntaxError ? 'INVALID_JSON' : 'CLI_ERROR';
+    const message = code === 'INVALID_JSON' ? 'Invalid JSON input.' : error.message;
+    if (json) print({ success: false, code, error: message,
+      ...(code === 'PROOF_CAPTURE_INVALID' ? { field: 'capture', reason: error.reason } : {}),
       ...(checkpoint ? { checkpoint } : {}), ...(diagnostics ? { diagnostics } : {}) }, true);
-    else process.stderr.write(`Error: ${error.message}\n${checkpoint ? `${checkpoint}\n` : ''}${standaloneMcp && diagnostics ? `Diagnostics: ${JSON.stringify(diagnostics)}\n` : ''}`);
+    else process.stderr.write(`Error: ${message}\n${checkpoint ? `${checkpoint}\n` : ''}${standaloneMcp && diagnostics ? `Diagnostics: ${JSON.stringify(diagnostics)}\n` : ''}`);
     return 1;
   } finally { prompter?.close(); }
 }

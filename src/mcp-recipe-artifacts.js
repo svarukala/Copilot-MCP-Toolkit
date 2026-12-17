@@ -19,10 +19,13 @@ function inWorkspace(options, action) {
     'An explicit --workspace-root and --project are required.');
   return withCliWorkspace(options.workspaceRoot, action);
 }
+export function recipeFileHashes(files) {
+  return Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, content]) => [name, digest(content)]));
+}
 export function sealRecipeFiles(files, recipe) {
   const manifest = { schemaVersion: 1, kind: 'mcp-recipe-source-manifest', recipe,
-    files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, content]) => [name, digest(content)])),
+    files: recipeFileHashes(files),
     authority: 'unkeyed-source-integrity-not-deployment-or-runtime-evidence' };
   files['recipe-manifest.json'] = savedJson({ ...manifest, contentDigest: metadataDigest(boundedSnapshot(manifest)) });
 }

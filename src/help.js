@@ -1,3 +1,16 @@
+const consumerExportFlags = {
+  schema: ['json'],
+  plan: ['workspace-root', 'config', 'output', 'json', 'summary'],
+  bundle: ['workspace-root', 'config', 'output', 'json', 'approve'],
+};
+export const consumerExports = new Map();
+function consumerCommands(prefix) {
+  return Object.entries(consumerExportFlags).map(([kind, flags]) => {
+    const command = `${prefix}-${kind}`;
+    consumerExports.set(command, { kind, flags, handoff: prefix === 'mcp-consumer-handoff' });
+    return command;
+  });
+}
 export const commandFamilies = {
   execution: ['mcp-verified-image-schema', 'mcp-verified-image-plan', 'mcp-verified-image-run',
     'mcp-recovered-image-schema', 'mcp-recovered-image-plan', 'mcp-recovered-image-run',
@@ -28,7 +41,8 @@ export const commandFamilies = {
   journey: ['mcp-status', 'mcp-resume', 'mcp-diagnose'],
   evidence: ['mcp-export-plan', 'mcp-export', 'mcp-archive-inspect', 'mcp-restore-plan', 'mcp-restore'],
   federated: ['mcp-fcc-schema', 'mcp-fcc-plan', 'mcp-fcc-bundle'],
-  consumerOnboarding: ['mcp-onboard-schema', 'mcp-onboard', 'mcp-consumer-schema', 'mcp-consumer-plan', 'mcp-consumer-bundle'],
+  consumerOnboarding: ['mcp-onboard-schema', 'mcp-onboard', ...consumerCommands('mcp-consumer')],
+  consumerHandoff: consumerCommands('mcp-consumer-handoff'),
   registration: ['mcp-auth-registration-schema', 'mcp-auth-registration-plan', 'mcp-auth-registration-bundle'],
   wiqdHandoff: ['mcp-auth-wiqd-schema', 'mcp-auth-wiqd-plan', 'mcp-auth-wiqd-bundle'],
   registrationExecution: ['mcp-auth-execution-schema', 'mcp-auth-execution-plan', 'mcp-auth-execute', 'mcp-auth-execution-status'],
@@ -98,6 +112,7 @@ ${Object.entries(commandFamilies).map(([name, commands]) => `${name}: ${commands
 --archive ZIP --sha256 HEX External independent archive hash; inspection never extracts.
 --persistence MODE        unknown | ephemeral | persistent (declaration, not verification).
 --summary                 Exact approval summary on stderr for supported plans/resume.
+--compact                 Hosting plans only: review and artifact hashes, no files or approval token.
 --progress                Opt-in stages/waits on stderr; account-switch/reconcile/discover/proof/qualification/resume.
 --json                    Machine-readable stdout. --help / --version are local.
 
@@ -242,9 +257,14 @@ The interactive execution completion menu enters this journey after selection;
 it does not only print a command. JSON callers receive an appContinuation
 contract: collect missing inputs and present the next exact auth/export review
 using explicit commands. Selection alone authorizes no provider operation.
+mcp-consumer-handoff-schema/plan/bundle exports private consumer-neutral JSON
+from a matching descriptor and observed capture. No FCC or plugin inputs.
+Use --workspace-root ABS --config FILE --output NEW.json, review metadata and
+freshness, then bundle with exact --approve. See docs/consumer-handoff.md.
 mcp-consumer-schema/plan/bundle exports offline HTML and, for plugin, a v1.28
 manifest starter with observed tools. Plan/bundle requires --workspace-root ABS
 --config FILE --output NEWDIR; bundle adds the exact --approve token.
+Both consumer plans support --summary on stderr.
 Missing authentication/tools never become fabricated manifest values.
 
 FCC: mcp-fcc-schema describes local onboarding input. mcp-fcc-plan requires
