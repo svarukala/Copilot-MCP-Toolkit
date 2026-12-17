@@ -1,9 +1,45 @@
 # Consumer-neutral local handoff, version 1
 
-Status: **H1 design with an internal validator and synthetic contract checks**.
-No export/import command, WIQD adapter, package publication or consumer
-qualification is implemented. The existing FCC/plugin and narrow authentication
-handoffs remain separate. This contract does not create another orchestrator.
+Use this local export when another tool will author the consumer. It requires
+neither an FCC config nor a plugin project. It does not run WIQD, create a
+manifest, register credentials, publish a package or verify a consumer.
+
+## Export from a private workspace
+
+Run `copilot-mcp mcp-consumer-handoff-schema --json` for the **input** schema.
+Select the exact server descriptor and its existing, unmodified `tools/list`
+capture. Relative paths resolve from the config file, inside the workspace.
+Inspect every tool description, schema, example and identifier for private
+data before setting `metadataApprovedForExport` in `export.json`:
+
+```json
+{
+  "schemaVersion": 1,
+  "source": { "descriptorFile": "mcp-server.json", "captureFile": "capture.json" },
+  "review": { "metadataApprovedForExport": true }
+}
+```
+
+```powershell
+$root = 'C:\private\demo'
+$selection = @('--workspace-root', $root, '--config', "$root\export.json", '--output', "$root\handoff.json", '--json')
+copilot-mcp mcp-consumer-handoff-plan @selection --summary
+```
+
+Review `bundle` and `metadataFreshness` on stdout. Stale observations are
+historical only. To write the exact reviewed JSON to a **new** file in an
+existing directory, use the top-level token from that plan:
+
+```powershell
+copilot-mcp mcp-consumer-handoff-bundle @selection --approve '<exact approvalToken>'
+```
+
+The writer rechecks inputs, build, freshness and destination before publishing
+the file without overwrite. Only `bundle` goes into the file, not the approval,
+input paths or a freshness verdict that could become outdated. A consumer
+must recompute freshness and review its own registration and compatibility.
+
+## Output contract
 
 The internal `consumerHandoffSchema` in `src/mcp-consumer-handoff.js` defines:
 
@@ -29,8 +65,8 @@ are data, never executed or dereferenced over the network.
 `examples/mcp/consumer-handoff.json` is **synthetic**, with invented digests and
 identifiers. The digest checks detect changes, not fraud: anyone can recompute
 an unkeyed hash. The validator cannot establish that the referenced observation
-occurred or that it belongs to a real endpoint. Any future exporter must use
-the existing descriptor/capture validators to verify that binding locally.
+occurred or that it belongs to a real endpoint. The exporter validates both
+source files and requires the exact descriptor, not merely a matching URL.
 Capture receipts, discovery plans, user/account identities and raw results
 must not be copied into this contract.
 
@@ -48,22 +84,15 @@ by version 1; fail explicitly rather than infer an authentication scheme.
 H2 must still reconcile WIQD registration URI/audience/scope/token-store client
 access and restrictions. H6 requires separately approved real consumer acceptance.
 
-## Privacy and future export boundary
+## Privacy and export boundary
 
 The closed envelope excludes credentials, tokens, sessions, approval tokens,
 cache paths, raw tool-call output and evidence archives. Shared secret-pattern
 screening also applies to nested metadata, but **cannot prove arbitrary text is
 nonsecret**. Tool descriptions/schema defaults/examples and nonsecret identifiers
 can contain confidential content or prompt injection. Treat them as untrusted
-data, never instructions. A future exporter needs explicit private metadata
-review and safe rejection of sensitive content, not lossy "sanitization" that
-misrepresents observed definitions.
-
-No filesystem or network operation exists in the validator. A future export
-operation must separately approve its exact content and caller-selected private
-destination, use existing no-overwrite/path checks and retain size limits.
-Path/overwrite tests belong with that future writer, not a fictional current
-command. No root library export or CLI command is added by H1.
+data, never instructions. Stop if metadata is sensitive; do not edit a capture
+or silently strip fields. Export is CLI-only; no public root API was added.
 
 Preserve consumed proofs regardless of handoff/consumer changes. No
 authentication, discovery, retry, secret resolution, cloud mutation or

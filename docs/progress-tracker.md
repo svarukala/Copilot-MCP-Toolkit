@@ -1,11 +1,19 @@
 # Progress and scenario tracker
 
-Last updated: 2026-11-19.
+Last updated: 2026-12-17.
 
 This is the single progress index for the independent toolkit. Update statuses
 with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
+
+## Consumer handoff and CLI review (2026-12-17)
+
+H3 now exports reviewed private JSON without FCC, a plugin manifest or provider
+execution. Focused offline checks cover matching and changed captures, stale
+metadata, destination/approval binding, consumer summaries, WIQD plugin source
+validation guidance, OAuth/OBO labels and compact hosting previews. This is
+not installed WIQD, authentication, packaging or consumer qualification.
 
 ## CI runtime budget review (2026-11-19)
 
@@ -2318,9 +2326,9 @@ See [the proposal](wiqd-handoff.md) for acceptance criteria and ownership.
 
 | ID | Priority | Work | Owner | Status | Depends on / completion gate |
 | --- | --- | --- | --- | --- | --- |
-| H1 | P0 | Define versioned consumer-neutral handoff and privacy/freshness rules | MCP Toolkit | Local design/internal validator and synthetic checks implemented | Agree consumer-side contract; no exporter/adapter or live compatibility implied. See [version 1](consumer-handoff.md) |
+| H1 | P0 | Define versioned consumer-neutral handoff and privacy/freshness rules | MCP Toolkit | Local design/internal validator and synthetic checks implemented | Agree consumer-side contract; no adapter or live compatibility implied. See [version 1](consumer-handoff.md) |
 | H2 | P0 | Verify secretless Entra to WIQD/Cowork credential-registration compatibility | Shared auth preparation/execution here; WIQD owns consumer mapping | Public-contract mapping reviewed 2026-11-17; installed WIQD and consumer compatibility unverified | Documented SSO route uses an auth-config reference; resource URI, v2 audience, token-store caller, scope/consent and app restrictions still require qualification. AUTH3/AUTH4 do not establish live auth/package compatibility; AUTH5 remains narrow reference metadata |
-| H3 | P1 | Implement reviewed local handoff export and offline contract tests | MCP Toolkit | Not started | H1; no login, discovery, proof replay or evidence renewal during export |
+| H3 | P1 | Implement reviewed local handoff export and offline contract tests | MCP Toolkit | CLI exporter and synthetic checks implemented | H1; no login, discovery, proof replay or evidence renewal during export |
 | H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | Not started | H1, H2; observed tools mapped to required package artifact, not invented |
 | H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | Proposed | Confirm each gap against current behavior before proposing fixes |
 | H6 | P1 | Verify one MCP Toolkit -> WIQD -> Cowork journey | Explicitly authorized operator | Not started | H2, H3, H4 and applicable H5; fresh purpose/approvals, bounded cost, separate layer results |

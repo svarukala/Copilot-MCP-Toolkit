@@ -7,6 +7,7 @@ import { boundedSnapshot, metadataDigest, savedJson } from './anonymous-metadata
 import { secretIssues } from './validation.js';
 import { loadAuthRegistration } from './mcp-auth-registration.js';
 import { writeNewJsonBundle } from './mcp-bundle-write.js';
+import { wiqdGuidanceVersion } from './standalone-capabilities.js';
 
 export const authWiqdSchema = {
   type: 'object', additionalProperties: false,
@@ -63,7 +64,7 @@ async function prepare(options) {
     mode: 'operator-managed-wiqd-not-toolkit-auth-execution',
     preparation,
     target: { project: wiqdProject, environment: config.environment, contentsReviewed: false },
-    provider: { name: '@microsoft/wiqd', guidanceVersion: '0.18.0', installationInspected: false,
+    provider: { name: '@microsoft/wiqd', guidanceVersion: wiqdGuidanceVersion, installationInspected: false,
       authenticationOwner: 'user-managed-wiqd-profile', projectIsolatedByToolkit: false,
       linuxRequired: false, automaticExecution: false, liveQualified: false },
     readiness: { status: 'blocked', gaps },
@@ -71,18 +72,21 @@ async function prepare(options) {
       action, ...(reference ? { reference } : {}) },
     commands: action ? {
       version: command(['--version', ...attribution]),
+      validateHelp: command(['plugin', 'validate', '--help', ...attribution]),
+      provisionHelp: command(['plugin', 'provision', '--help', ...attribution]),
       login: command(['auth', 'login', '--interactive', ...attribution]),
-      validate: command(['agent', 'validate', '--json', ...attribution, ...context]),
-      provision: command(['agent', 'provision', '--json', ...attribution, ...context]),
+      validate: command(['plugin', 'validate', '--mode', 'source', '--json', ...attribution, ...context]),
+      provision: command(['plugin', 'provision', '--json', ...attribution, ...context]),
     } : {},
     steps: [
       'This JSON is a human handoff, not a WIQD input file. None of its commands are executed or authorized by exporting it.',
       ...(action ? [
-        'Check the installed WIQD version and its supported authentication/lifecycle contract before applying this reviewed action.',
+        'Check the installed WIQD version and plugin command help first. Stop if source validation, provisioning or the required project/environment options are unavailable. Never omit --mode source: default validation can upload a package.',
         'Use the existing intended app. Confirm registration.action.with.appId is the intended M365/Teams app ID; do not generate a dummy ID or silently broaden restrictions.',
         'Through the normal WIQD authoring workflow, merge registration.action as one provision step in BOTH m365agents.yml and m365agents.local.yml. Preserve unrelated content and existing registration references. Do not replace either entire lifecycle with this object.',
+        'After edits, run offline source validation for the exact project/environment. Stop on failure. This does not establish package or consumer readiness.',
         'Run login yourself in a real terminal. WIQD may authenticate multiple active providers and use broker/browser state. Verify the actual account and tenant. Never copy tokens, invoke logout as preparation, or change shared settings automatically.',
-        'After edits, run validate for the exact project/environment. Stop on failure. Review and separately approve the ENTIRE provisioning lifecycle before running provision; it may create, update or publish resources beyond this registration.',
+        'Review and separately approve the ENTIRE provisioning lifecycle before running provision; it may create, update or publish resources beyond this registration.',
         'A failed, interrupted or unknown provisioning/registration result must be reconciled with the provider, never automatically retried or bypassed with a fresh project/handoff.',
       ] : [
         reference

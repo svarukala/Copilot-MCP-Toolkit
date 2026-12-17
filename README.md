@@ -338,6 +338,7 @@ actions and each retains its own prerequisites and approvals:
 | Validate an existing Entra endpoint without rebuilding | `mcp-session-plan` / `mcp-session` | [Existing-endpoint workflow](docs/reusable-validation.md#choose-the-entry-point) |
 | Export private hosting HTML and architecture files | `mcp-handover-schema` / `mcp-handover-plan` / `mcp-handover-bundle` | [Deployment handover](docs/deployment-handover.md) |
 | Choose FCC, Microsoft 365 / Cowork plugin, or None | `mcp-onboard-schema`, then terminal-only `mcp-onboard` | [Consumer onboarding](docs/consumer-onboarding.md) |
+| Export an endpoint and observed tools without FCC or a plugin starter | `mcp-consumer-handoff-schema` / `mcp-consumer-handoff-plan` / `mcp-consumer-handoff-bundle` | [Private JSON handoff](docs/consumer-handoff.md) |
 | Export consumer HTML and a plugin starter from prepared inputs | `mcp-consumer-schema` / `mcp-consumer-plan` / `mcp-consumer-bundle` | [Consumer exports](docs/consumer-onboarding.md) |
 
 These are command names, not complete execution commands. Read the matching

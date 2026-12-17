@@ -484,7 +484,13 @@ for (const type of ['entra-sso', 'oauth']) {
     assert.equal(b.provider.automaticExecution, false);
     assert.equal(b.provider.projectIsolatedByToolkit, false);
     assert.equal(b.readiness.status, 'blocked');
+    assert.equal(b.provider.guidanceVersion, '1.4.0');
+    assert.deepEqual(b.commands.validateHelp.args.slice(0, 3), ['plugin', 'validate', '--help']);
+    assert.deepEqual(b.commands.provisionHelp.args.slice(0, 3), ['plugin', 'provision', '--help']);
     assert.deepEqual(b.commands.login.args, ['auth', 'login', '--interactive', '--skill', 'wiqd', '--workflow', 'wiqd-core']);
+    assert.deepEqual(b.commands.validate.args.slice(0, 4), ['plugin', 'validate', '--mode', 'source']);
+    assert.deepEqual(b.commands.provision.args.slice(0, 2), ['plugin', 'provision']);
+    assert.deepEqual(b.commands.validate.args.slice(-4), ['--env', 'dev', '--path', w.project]);
     assert.equal(b.commands.provision.args.at(-1), w.project);
     assert.ok(b.commands.provision.powershell.includes("user''s project"));
     assert.ok(b.steps.some(step => step.includes('ENTIRE provisioning lifecycle')));

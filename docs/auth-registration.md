@@ -424,16 +424,20 @@ copilot-mcp mcp-auth-wiqd-bundle --workspace-root C:\private\demo --config C:\pr
 That approval writes **one new JSON handoff only**, binding the selected
 registration inputs, operator, target project/environment, build and destination.
 It does not approve any provider command. The handoff contains argument arrays
-and quoted PowerShell commands for version, interactive login, validation and
+and quoted PowerShell commands for version, capability checks, interactive login, validation and
 provisioning, plus the exact `oauth/register` action and return-field mapping.
 The JSON handoff is not itself a WIQD input file or a provisioning lifecycle.
 
 The operator must merge the action through WIQD's supported authoring workflow
 into both lifecycle files, preserving existing actions/references. Verify the
 actual app ID and restrictions; never silently change `SpecificApp` to `AnyApp`.
+The guidance targets WIQD 1.4.0, not an inspected installation. Check plugin
+help first. Stop if the required capabilities are unavailable. Run
+`wiqd plugin validate --mode source` for the selected project/environment;
+omitting the mode can upload a package. Source validation is not package validation.
 Run sign-in from a real terminal and verify the actual account/tenant. Then
-validate the exact project/environment and **review every effect in the whole
-provisioning lifecycle** before provisioning. This may create/update/publish app
+**review every effect in the whole
+provisioning lifecycle** before `wiqd plugin provision`. This may create/update/publish app
 resources beyond the registration: the toolkit does not certify or authorize
 those effects, bypass EULA/consent gates or orchestrate execution.
 

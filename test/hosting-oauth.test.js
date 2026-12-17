@@ -18,6 +18,7 @@ import { planRecipeReference, writeRecipeReference } from '../src/mcp-recipe-art
 import { planMcpProjectDiscovery } from '../src/mcp-discovery-project.js';
 import { TOOLKIT_ROOT, withCliWorkspace } from '../src/config.js';
 import { planHostExecution } from '../src/mcp-execution-host.js';
+import { withCliFeedback, configureCliFeedback, cliPlanSummary } from '../src/cli-feedback.js';
 
 const base = JSON.parse(await readFile(new URL('../examples/mcp/container-apps-direct.json', import.meta.url)));
 const gateway = JSON.parse(await readFile(new URL('../examples/mcp/container-apps-apim.json', import.meta.url)));
@@ -87,6 +88,15 @@ for (const profile of ['oauth-client-credentials-v1', 'oauth-authorization-code-
   for (const behindGateway of [false, true]) test(`${profile}: ${behindGateway ? 'gateway' : 'direct'} generation and handover are sealed and credential-free`, async t => {
     const input = fixture(profile, behindGateway), options = await workspace(t, input);
     const plan = await planHostingRecipe(options);
+    const messages = [];
+    t.mock.method(process.stderr, 'write', value => { messages.push(String(value)); return true; });
+    await withCliFeedback(async () => {
+      configureCliFeedback('mcp-hosting-plan', { summary: true });
+      cliPlanSummary(plan);
+      return 0;
+    });
+    assert.ok(messages.join('').includes(profile));
+    assert.doesNotMatch(messages.join(''), /anonymous|synthetic-vault|synthetic-provider-client/);
     assert.equal(JSON.parse(plan.files['runtime-config.json']).schemaVersion, 2);
     assert.ok(plan.files['backend-auth.js'] && plan.files['auth-portal.js']);
     const infra = JSON.parse(plan.files['infra/container-app.json']).resources[0];

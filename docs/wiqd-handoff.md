@@ -1,8 +1,13 @@
 # Proposed MCP Toolkit to WIQD handoff
 
-Status: design recommendation, 2026-10-14. No handoff command, adapter or WIQD
-extension is implemented by this document. Track work in
-[progress-tracker.md](progress-tracker.md).
+Current status: [H3 local JSON export](consumer-handoff.md) is implemented.
+Use `mcp-consumer-handoff-plan` and `mcp-consumer-handoff-bundle` with an
+existing descriptor and observed capture. This is not a WIQD input command,
+adapter or extension. The separate manual registration handoff targets the
+WIQD plugin lifecycle with explicit offline source validation. Consumer
+acceptance remains unverified. See [progress-tracker.md](progress-tracker.md).
+
+## Historical design and contract reviews
 
 2026-11-17: H1 now has a [version-1 local design](consumer-handoff.md), internal
 validator and synthetic contract fixtures. It has no export command, WIQD

@@ -7,7 +7,7 @@ import { boundedSnapshot, metadataDigest, savedJson } from './anonymous-metadata
 import { readControl } from './mcp-control.js';
 import { secretIssues } from './validation.js';
 import { getLibraryInfo } from './machine-contract.js';
-import { sealRecipeFiles } from './mcp-recipe-artifacts.js';
+import { recipeFileHashes, sealRecipeFiles } from './mcp-recipe-artifacts.js';
 import { imageBuildSchema, runtimeNodePath } from './mcp-image-review.js';
 import { npmRegistryUrlSchema, resolveNpmRegistryUrl, mapRuntimeLock } from './npm-registry.js';
 import { hostingSchemas, gatewaySettings, gatewayInfrastructure, appServiceInfrastructure, functionsInfrastructure,
@@ -379,7 +379,9 @@ This notice is not a complete dependency license audit or a service-content lice
       'Local generation only; no install, image build/push, cloud operation, token acquisition or backend call.',
       'The npm registry is explicit source configuration, not connectivity or install evidence. No ambient npm configuration, credentials or authenticated-feed support; network/build approval remains separate.',
       'Entra v2 delegated tokens only. Exact tenant, audience, scope and allowed client application are checked in the server.',
-      'Fixed parameter-free GETs only. Read-only is an owner declaration, not verified backend semantics.',
+      runtime.tools.some(tool => tool.queryParameters?.length)
+        ? 'Fixed-path GETs with bounded inline scalar query parameters only. Read-only is an owner declaration, not verified backend semantics.'
+        : 'Fixed parameter-free GETs only. Read-only is an owner declaration, not verified backend semantics.',
       ...(input.backend.oauth ? [
         'Versioned OAuth/OBO pilot: Key Vault client credentials, explicit scopes and no automatic retry or backend replay. No named-provider compatibility claim.',
         'Secret/certificate registration, access, consent, rotation, expiry and revocation require separate owner operations and live qualification.',
@@ -407,17 +409,18 @@ This notice is not a complete dependency license audit or a service-content lice
     approvalToken: `${hosting ? 'mcp-hosting' : 'mcp-container-apps'}/${digest}` };
 }
 
-export async function planContainerApps(options) {
+async function planRecipe(options, hosting) {
   requireRecipe(typeof options.workspaceRoot === 'string', 'An explicit --workspace-root is required.');
-  return withCliWorkspace(options.workspaceRoot, () => prepare(options));
+  const plan = await withCliWorkspace(options.workspaceRoot, () => prepare(options, hosting));
+  if (!options.compact) return plan;
+  return { action: plan.action, status: 'preview', outputPath: plan.outputPath, review: plan.review,
+    artifactHashes: recipeFileHashes(plan.files), next: 'Run the same plan without --compact to review all files and obtain the approvalToken.' };
 }
+export async function planContainerApps(options) { return planRecipe(options, false); }
 export async function writeContainerApps(options) {
   return writeRecipe(options, false);
 }
-export async function planHostingRecipe(options) {
-  requireRecipe(typeof options.workspaceRoot === 'string', 'An explicit --workspace-root is required.');
-  return withCliWorkspace(options.workspaceRoot, () => prepare(options, true));
-}
+export async function planHostingRecipe(options) { return planRecipe(options, true); }
 export async function writeHostingRecipe(options) { return writeRecipe(options, true); }
 async function writeRecipe(options, hosting) {
   requireRecipe(typeof options.workspaceRoot === 'string', 'An explicit --workspace-root is required.');
