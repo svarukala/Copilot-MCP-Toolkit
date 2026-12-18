@@ -1,6 +1,6 @@
 # Session handoff
 
-Last updated: 2026-11-19. This is the starting point for a new MCP Toolkit session.
+Last updated: 2026-12-18. This is the starting point for a new MCP Toolkit session.
 It contains public engineering context only, not credentials or execution authority.
 
 ## Decisions and current baseline
@@ -51,7 +51,8 @@ It contains public engineering context only, not credentials or execution author
   the actual registered URI, token-store caller, preauthorization, redirect,
   consent and consumer app binding independently. The current settings
   attestation does not cover all these gates. WIQD source validation, package
-  upload validation and DevPreview-only offline packaging are distinct.
+  upload validation and [offline packaging](wiqd-walkthrough.md#4-keep-the-checks-separate)
+  are distinct.
   No adapter, provider action or historical schema upgrade was performed. See
   [the compatibility matrix and next boundary](wiqd-handoff.md#h2-public-contract-review-2026-11-17).
 
@@ -1085,7 +1086,7 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For WIQD integration, start with [H4 in the offline queue](progress-tracker.md#offline-queue).
+For WIQD integration, start with [H2/H5 in the offline queue](progress-tracker.md#offline-queue).
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1338,12 +1339,11 @@ never in these public notes. The intended app ID and existing WIQD project
 still need explicit selection. No live operation is implied by this code.
 
 H1 and H3 provide the [local contract and exporter](consumer-handoff.md).
-Start [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22)
-with the synthetic `read_record` example in a disposable project. Treat its
-expired timestamps as historical. Use the [H2 mapping](wiqd-handoff.md#h2-public-contract-review-2026-11-17)
-to distinguish endpoint requirements from a consumer registration. Check the
-tool file and its reference separately from source validation. Record what
-the selected WIQD version actually checks and what remains unverified.
+The [H4 rehearsal](wiqd-walkthrough.md) checked a synthetic connector with
+WIQD's writer, not an installed CLI or package. Next is
+[H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21):
+confirm the pinned CLI capabilities, compare the [auth mapping](wiqd-handoff.md#h2-public-contract-review-2026-11-17)
+and record exactly which files and unresolved references are checked offline.
 
 Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
 time. No extension, live registration, package upload or proof replay is
