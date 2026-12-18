@@ -6,16 +6,19 @@ pointing at the same endpoint and tool definition as the
 data; WIQD owns the connector. There is no WIQD import command, FCC setup,
 Toolkit plugin starter or live endpoint in this exercise.
 
-**Evidence:** the [recorded rehearsal](progress-tracker.md#synthetic-wiqd-handoff-2026-12-18)
-exercised the WIQD 1.4.0 connector writer directly, not an installed CLI or
-packager. The steps below use the public CLI, not an internal module dependency.
+**Evidence:** after the [original writer rehearsal](progress-tracker.md#synthetic-wiqd-handoff-2026-12-18),
+the [installed WIQD 1.4.0 checks](wiqd-handoff.md#installed-wiqd-compatibility)
+confirmed repeat composition and offline ZIP contents. They did **not**
+verify the registration or consumer. Do not substitute `agent add action`:
+that separate command attempted to contact the synthetic endpoint.
 
 ## 1. Check the inputs
 
 Use a new PowerShell 7.4+ session in the Toolkit checkout, with dependencies
-already present, Node 24.15+ and WIQD 1.4.0 with Core. Work offline with
-network access disabled. Stop on errors, sign-in prompts or missing options;
-do not install, log in or substitute a networked command.
+already present, Node 24.15+ and WIQD 1.4.0 with Core and Validate. WIQD
+requires separate human acceptance of its terms before product commands.
+Work offline with network access disabled. Stop on errors, license or sign-in
+prompts or missing options; do not install, log in or substitute a networked command.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -146,7 +149,7 @@ advisory hints, not proof of safe execution.
 | Check | What to record |
 | --- | --- |
 | Local comparison above | One connector after two calls, unchanged unrelated fields and exact tool-file contents. No service contacted. |
-| `wiqd plugin validate --mode source --path $project --env local --json` | Checks saved declarative-agent source. This connector-only fixture has no such agent. Record skipped coverage or diagnostics, not connector validation. **Never omit `--mode source`**: default package validation can upload a ZIP. |
+| `wiqd plugin validate --mode source --path $project --env local --json` | Checks saved declarative-agent source. On this fixture WIQD 1.4.0 returned `PASSED` with an empty `data.source.files`: zero connector coverage. **Never omit `--mode source`**: default package validation can upload a ZIP. |
 | Optional `wiqd plugin package --offline --path $project --output "$project\records.zip" --json` | First supply your own synthetic `color.png` and `outline.png` in `appPackage`. Require a bundled matching schema (here 1.31; the supported subset also includes `devPreview` and supported later numbered versions). If unavailable, record not run; do not switch to online packaging. |
 | Real registration, package acceptance and Cowork execution | Not tested. A local file, source result or ZIP cannot establish any of these. |
 
@@ -154,6 +157,8 @@ If a ZIP was built, inspect its **root** `manifest.json` and `records.json`.
 The connector's `mcpToolDescription.file` must match the member name exactly,
 without an `appPackage/` prefix. Compare the URL, authorization and tool JSON
 again; the handoff and `before.json` must not be packaged.
+An offline ZIP can contain incorrect but parseable tool JSON. Check it
+against the original sample, not just the copy in the project.
 
 For negative checks, use a new disposable copy for each case. Ask for
 `missing.json` instead of `records.json`: composition should fail before a

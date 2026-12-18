@@ -44,7 +44,11 @@ It contains public engineering context only, not credentials or execution author
   found no blocking issue; check the integration PR for current CI/merge status.
   No publication or live cloud/provider action was performed.
 
-- **H2 public-contract review:** current Microsoft/WIQD documentation explicitly
+- **H2/H5 offline compatibility:** the [installed WIQD 1.4.0 review](wiqd-handoff.md#installed-wiqd-compatibility)
+  verified synthetic connector composition and offline packaging. A connector-only
+  source pass checked zero files. Verify the reference and tool bytes separately.
+  Agent-action authoring attempted endpoint access; do not treat it as offline.
+  Microsoft/WIQD documentation explicitly
   supports secretless Entra SSO authoring and an SSO auth-config reference in a
   Cowork connector. This is not a tested integration. Preserve the direct-ACA
   v2 resource-GUID audience, short scope and explicit client allowlist; review
@@ -54,7 +58,7 @@ It contains public engineering context only, not credentials or execution author
   upload validation and [offline packaging](wiqd-walkthrough.md#4-keep-the-checks-separate)
   are distinct.
   No adapter, provider action or historical schema upgrade was performed. See
-  [the compatibility matrix and next boundary](wiqd-handoff.md#h2-public-contract-review-2026-11-17).
+  [the live qualification checklist](wiqd-handoff.md#h6-gono-go-checklist).
 
 - **2026-11-17 local product improvements:** the recommended direct-ACA path
   separates caller Entra from backend anonymous/API-key auth. Scanning remains
@@ -1086,7 +1090,7 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For WIQD integration, start with [H2/H5 in the offline queue](progress-tracker.md#offline-queue).
+For WIQD integration, start with [UX1 in the offline queue](progress-tracker.md#offline-queue).
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1339,11 +1343,11 @@ never in these public notes. The intended app ID and existing WIQD project
 still need explicit selection. No live operation is implied by this code.
 
 H1 and H3 provide the [local contract and exporter](consumer-handoff.md).
-The [H4 rehearsal](wiqd-walkthrough.md) checked a synthetic connector with
-WIQD's writer, not an installed CLI or package. Next is
-[H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21):
-confirm the pinned CLI capabilities, compare the [auth mapping](wiqd-handoff.md#h2-public-contract-review-2026-11-17)
-and record exactly which files and unresolved references are checked offline.
+The [H4 rehearsal](wiqd-walkthrough.md) and [installed CLI review](wiqd-handoff.md#installed-wiqd-compatibility)
+cover synthetic authoring and local packaging, not consumer execution. Next is
+[UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20): clarify
+when to use direct REST, an existing MCP endpoint or a new server, and make
+source-only generation and bounded execution alternative entry points.
 
 Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
 time. No extension, live registration, package upload or proof replay is

@@ -6,8 +6,123 @@ existing descriptor and observed capture. This is not a WIQD input command,
 adapter or extension. The separate manual registration handoff targets the
 WIQD plugin lifecycle with explicit offline source validation. Consumer
 acceptance remains unverified. Follow the [synthetic WIQD walkthrough](wiqd-walkthrough.md)
-for a connector-only example using existing authoring commands. See the
-[offline queue](progress-tracker.md#offline-queue) for the separate compatibility review.
+for a connector-only example using existing authoring commands.
+
+## Installed WIQD compatibility
+
+**2026-12-18, H2/H5 [#21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21):
+go for local connector authoring and ZIP inspection; no-go for live use.**
+The installed CLI preserved the observed tool and explicit registration
+reference. It also packaged an unrelated reference and a file containing
+no tools. Neither a successful build nor a source pass establishes compatibility.
+
+Tested on Windows with Node 24.19.0, public `@microsoft/wiqd@1.4.0` and its
+bundled Core and Validate 1.4.0. Used an isolated profile, synthetic inputs,
+no mock mode, telemetry and update checks off, and a Node network guard.
+No sign-in, registration, provisioning, upload or provider response was used.
+Check `wiqd --version` and command help against the pinned release before
+repeating. See [installation prerequisites](https://microsoft.github.io/wiqd/getting-started/installation/).
+
+### Which identifier goes where
+
+For a standalone plugin, use [plugin add connector](https://microsoft.github.io/wiqd/cli/reference/#wiqd-plugin-add-connector)
+with `--kind remote-mcp`. Inspect `agentConnectors[].toolSource.remoteMcpServer`.
+Copy `endpoint.url` to `mcpServerUrl`. The handoff describes the API:
+`authentication.resourceClientId` is its app ID and `resourceIdentifier`
+is its Application ID URI. Neither is the SSO registration's `referenceId`,
+which must come from a separate, reviewed registration. **Stop if its type
+or binding is unclear.** The first two rows used the same synthetic ID.
+
+| Manual input | WIQD 1.4.0 result | Decision for the Entra handoff |
+| --- | --- | --- |
+| `--auth-type oauth --auth-reference-id <id>` | `authorization.type = OAuthPluginVault`, `authorization.referenceId = <id>` | Use only with an independently verified existing SSO auth config ID. The type alone cannot distinguish SSO from custom OAuth. |
+| Reference without `--auth-type` | `ConnectionVault` on 1.31; rejected on 1.29 | Stop. WIQD treats the value as an existing connector reference, not an SSO auth config ID. |
+| `--auth-type api-key` with a reference | `ApiKeyPluginVault`; local ZIP built | Not a Cowork API-key solution. Keep the backend credential separate from caller SSO. |
+| `none`, `dcr` or neither option, without a reference | No `authorization` block in each case | Not evidence of equivalent auth behavior. Never use these as Entra fallbacks. |
+| `oauth` or `api-key` without a reference; `none` or `dcr` with one; `--auth-type entra-sso` | Rejected without changing the manifest | Stop and resolve the intended route. A blank OAuth reference also failed. |
+
+An OpenAPI connector is different again: `--kind openapi` with the existing
+connector ID wrote `openApiConnector.authorization` using `ConnectionVault`
+on `devPreview`; 1.31 without `--dev-preview` was rejected. Do not migrate
+a project's manifest or create a connector just to make a reference fit.
+
+**Declarative-agent action, not a connector.** In a separate disposable
+plugin with a saved agent, `wiqd agent add action` with `--mcp-server-url`,
+`--mcp-auth-type entra-sso` and `--mcp-client-id` takes the Entra **resource
+app client ID**. The CLI attempted a request to `mcp.example.com`.
+The guard blocked it. Local files still contained a `RemoteMCPServer` runtime
+with `auth.type = OAuthPluginVault` and an unresolved `auth.reference_id`
+placeholder, not a root connector. This is partial output, not a successful
+offline action or registration. **Do not run this as an offline substitute.**
+For an existing API plugin, `wiqd agent add auth --help` separately advertises
+`--plugin-manifest`, `--auth-type microsoft-entra` and `--oauth-client-id`;
+that path was not executed.
+
+### What the local checks actually cover
+
+Start with the [walkthrough](wiqd-walkthrough.md) and two synthetic PNGs.
+Repeat composition: `alreadyPresent` was true on the second call, with one
+connector and no manifest change. For each variation use a fresh copy and a
+new ZIP path. Inspect the actual archive, not just the command's exit status.
+
+`wiqd plugin validate --mode source --path <project> --env local --json`
+reported `PASSED` with **`data.source.files: []` and zero diagnostics** for
+the original connector-only project and all 12 variations below. A separate
+agent control listed `appPackage/declarativeAgent.json`. This is
+[agent source coverage](https://microsoft.github.io/wiqd/cli/plugin-validate/),
+not validation of the connector. Never omit `--mode source` here: default
+`package` validation uploads a ZIP; `marketplace` also involves online checks.
+
+| Connector-only case | `wiqd plugin package --offline` result |
+| --- | --- |
+| Baseline 1.31 and matching schema | ZIP contained only `manifest.json`, `records.json`, `color.png` and `outline.png` at the root. Manifest matched; `records.json` matched byte for byte and preserved the full `read_record` schema and hints. |
+| OAuth `referenceId` missing, whitespace only, or an unresolved `${{...}}` macro | All three failed. Composition can accept a macro that packaging then rejects. |
+| Referenced file absent, moved outside `appPackage`, or malformed JSON | All three failed. Naming a nonexistent file at composition also failed with `TOOL_DESCRIPTION_NOT_FOUND`. |
+| Flip `destructiveHint` or replace the file with `{"notTools":[]}` | Both ZIPs built with the altered bytes. Only comparison with the original handoff exposed the mismatch. |
+| Manifest 1.28 or 1.29 with its matching schema, or 1.31 with the 1.30 schema | All three failed. This is the offline packager's version boundary, not a platform-wide rejection. |
+| `devPreview` and its matching schema | ZIP built with the tool file. |
+
+Two further [offline packaging](https://microsoft.github.io/wiqd/cli/plugin-package/)
+checks built ZIPs: a different nonblank OAuth reference survived unchanged,
+and omitting `--tool-description` produced a URL-only connector with a warning
+at composition and no tool file in the archive. Neither meets this handoff's
+requirements. Check the intended reference, package-relative member name,
+URL and complete tool data independently, including absent versus false hints.
+
+**H5 ownership:** WIQD could surface zero-file source coverage and warn about
+endpoint contact before agent-action authoring. A tool-file shape diagnostic
+would catch the wrong JSON structure, not drift from the original capture.
+The Toolkit supplies that comparison input; it should not duplicate WIQD's
+packager or infer provider state. No upstream change or filing was made.
+
+### H6 go/no-go checklist
+
+All provider-dependent checks below are **unverified**. The historical
+sample has no real registration and its caller list does not include the
+documented token-store client. Do not use it for H6. Stop on any unresolved
+item; local success is not permission to perform the checks.
+
+- [ ] Agree on one new read-only purpose, operator, tenant, endpoint, app,
+  permitted phases, cost/call limits, audience and cleanup. Get explicit
+  approvals before each applicable external operation. Never replay a proof.
+- [ ] Match the [existing SSO registration](https://learn.microsoft.com/en-us/plugins/plugin-authentication-entra-sso)
+  to the endpoint/base URL, resource app, organization and intended consumer
+  app restrictions. Verify its returned Application ID URI in `identifierUris`
+  without dropping existing URIs. Check the consent redirect, exact delegated
+  permission and consent. The requested scope is the registered URI plus `/`
+  and the permission name, not the short runtime `scp` value alone.
+- [ ] Confirm preauthorization **and** the endpoint allowlist for the Microsoft
+  Enterprise token-store caller `ab3be6b7-f5df-413d-ac2d-abf1e3fd9c0b`.
+  A Toolkit discovery client is not that caller. Check the actual consumer's
+  validated tenant/issuer, v2 `aud` (resource app GUID), `azp` and short
+  delegated `scp`. The [SSO example](https://learn.microsoft.com/en-us/copilot/cowork/cowork-connect-lob-api)
+  also discusses a URI audience. Reconcile it with [v2 claims](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference)
+  and the [direct ACA verifier](../src/recipes/container-apps/runtime.js);
+  do not silently broaden audiences or caller access.
+- [ ] Compare a fresh, reviewed capture with the exact consumer reference,
+  manifest and ZIP. Record discovery, proof, registration/settings, uploaded
+  package validation and attributed Cowork execution separately. Keep raw
+  evidence private; a failed or uncertain dispatch remains consumed.
 
 ## Historical design and contract reviews
 

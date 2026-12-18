@@ -7,9 +7,21 @@ with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
 
-**Next:** [WIQD compatibility review #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21).
-Use the [synthetic walkthrough](wiqd-walkthrough.md) and keep installed-CLI,
-package and consumer results separate.
+**Next:** [Simplify the recommended path #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20).
+Distinguish source-only generation from a fresh bounded execution.
+
+## Installed WIQD offline review (2026-12-18)
+
+[H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21)
+followed the original H4 writer check with the public WIQD 1.4.0 CLI on
+Windows, Node 24.19.0. The synthetic connector and ZIP preserved the tool
+file and explicit OAuth reference. Source validation checked zero files for
+the connector-only fixture and all 12 variants; packaging rejected missing
+files and unresolved macros but accepted altered tool data and a different
+nonblank reference. A separate agent-action attempt reached the network
+guard and was blocked; it left partial files. Fourteen focused offline
+Toolkit checks passed. See the [compatibility matrix](wiqd-handoff.md#installed-wiqd-compatibility).
+No real registration, package upload or consumer qualification.
 
 ## Synthetic WIQD handoff (2026-12-18)
 
@@ -24,9 +36,10 @@ Missing tool file, absent OAuth reference and conflicting reference were
 rejected without changing the manifest.
 
 Five focused Toolkit handoff/export checks passed, including tampering and
-stale metadata. The installed WIQD CLI was unavailable: command dispatch,
-source validation and offline ZIP creation were **not run**. No endpoint,
-registration, package upload or Cowork execution was tested.
+stale metadata. The installed WIQD CLI was unavailable during #22. Command
+dispatch, source validation and ZIP creation were checked separately in
+[#21](#installed-wiqd-offline-review-2026-12-18). Neither exercise tested
+a live endpoint, registration, package upload or Cowork execution.
 
 ## Consumer handoff and CLI review (2026-12-17)
 
@@ -2351,15 +2364,14 @@ before closing each issue. Order is a preference, not an approval or dependency.
 
 | Order | Issue | Completion gate |
 | --- | --- | --- |
-| 1 | [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22) - synthetic connector walkthrough | [Documented and checked at the connector-writer boundary](#synthetic-wiqd-handoff-2026-12-18). Installed CLI and ZIP checks remain separate. |
-| 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | Record supported capabilities on a pinned WIQD version, unresolved registration requirements and reproducible validation gaps. Separate WIQD-owned findings from Toolkit work. |
+| 1 | [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22) - synthetic connector walkthrough | [Documented and checked at the connector-writer boundary](#synthetic-wiqd-handoff-2026-12-18). |
+| 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | [Installed CLI, mapping, validation gaps and ZIP checked](#installed-wiqd-offline-review-2026-12-18). Live interoperability remains unverified. |
 | 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | Align README, help and skill guidance: direct REST or existing MCP first; for a new server, source-only and bounded execution are alternatives. WIQD does not require an FCC draft. |
 | 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | Check advertised and accepted feedback/preview flags together. Retain machine-readable errors and full approval requirements. |
 | 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | Compare a pinned CLI artifact with an approved distribution channel and the manual alternative. Specify integrity, compatibility, ownership and rollback without publishing. |
 | 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |
 
-If the WIQD environment blocks the compatibility review, record exactly what is missing
-and take UX1 next. H6 does not depend on the CLI cleanup or an extension.
+H6 does not depend on the CLI cleanup or an extension.
 Keep native APIM annotations [#7](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/7)
 and gateway fidelity [#8](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/8)
 separate. Revisit [additional hosting and auth profiles](#requested-capability-backlog)
@@ -2373,10 +2385,10 @@ offline result authorizes live qualification, upstream changes or distribution.
 | ID | Priority | Work | Owner | Status | Depends on / completion gate |
 | --- | --- | --- | --- | --- | --- |
 | H1 | P0 | Define versioned consumer-neutral handoff and privacy/freshness rules | MCP Toolkit | Local design/internal validator and synthetic checks implemented | Agree consumer-side contract; no adapter or live compatibility implied. See [version 1](consumer-handoff.md) |
-| H2 | P0 | Verify secretless Entra to WIQD/Cowork credential-registration compatibility | Shared auth preparation/execution here; WIQD owns consumer mapping | Public-contract mapping reviewed 2026-11-17; installed WIQD and consumer compatibility unverified | Documented SSO route uses an auth-config reference; resource URI, v2 audience, token-store caller, scope/consent and app restrictions still require qualification. AUTH3/AUTH4 do not establish live auth/package compatibility; AUTH5 remains narrow reference metadata |
+| H2 | P0 | Verify secretless Entra to WIQD/Cowork credential-registration compatibility | Shared auth preparation/execution here; WIQD owns consumer mapping | Offline mapping checked on WIQD 1.4.0; provider compatibility unverified | [H6 checklist](wiqd-handoff.md#h6-gono-go-checklist): resource URI, v2 audience, token-store caller, scope/consent and app restrictions still require qualification. |
 | H3 | P1 | Implement reviewed local handoff export and offline contract tests | MCP Toolkit | CLI exporter and synthetic checks implemented | H1; no login, discovery, proof replay or evidence renewal during export |
-| H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | [Walkthrough](wiqd-walkthrough.md) and offline composition checked | Synthetic file mapping only. Installed CLI, ZIP and real sign-in are not results of this exercise. |
-| H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | Investigation queued; upstream changes not authorized | Confirm each gap against current behavior before proposing fixes |
+| H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | [Walkthrough](wiqd-walkthrough.md) and offline composition checked | Installed CLI and offline ZIP checked separately in #21; no real sign-in. |
+| H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | [Coverage limits reproduced](wiqd-handoff.md#what-the-local-checks-actually-cover); upstream work not authorized | Review zero-file coverage, tool-file shape and action network behavior with WIQD before proposing changes. |
 | H6 | P1 | Verify one MCP Toolkit -> WIQD -> Cowork journey | Explicitly authorized operator | Awaiting prerequisites and separate approval | H2 preparation, H3, H4 and blocking H5 gaps; agree fresh purpose, identity, resources, phases, call/cost bounds and cleanup. Report each layer separately. |
 | H7 | P2 | Decide whether a thin deterministic WIQD adapter/extension is justified | Joint | Deferred | Use H4/H6 evidence and DIST1 to choose guidance, an upstream fix or an optional external adapter. Require repeated friction and an owner; no duplicate infrastructure, auth or packaging engine. |
 | Q1 | P2 | Linux/offline packed portability run | MCP Toolkit | Complete for the packed-consumer test | Full fresh packed-consumer test passed on Linux Node 22.23.3 with offline installation and denied runtime networking/subprocesses; Windows counterpart also passed. Twelve focused Linux checks are separate prior evidence. Full Linux suite and live authentication are not claimed |
