@@ -5,7 +5,8 @@ Use `mcp-consumer-handoff-plan` and `mcp-consumer-handoff-bundle` with an
 existing descriptor and observed capture. This is not a WIQD input command,
 adapter or extension. The separate manual registration handoff targets the
 WIQD plugin lifecycle with explicit offline source validation. Consumer
-acceptance remains unverified. See [progress-tracker.md](progress-tracker.md).
+acceptance remains unverified. The [offline queue](progress-tracker.md#offline-queue)
+starts with H4: demonstrate the handoff before deciding whether to automate it.
 
 ## Historical design and contract reviews
 
@@ -226,6 +227,9 @@ changes. A live integration journey requires a genuinely new reviewed purpose;
 existing Tavily ordinary/dedicated attempts cannot become convenience retries.
 
 ## Implementation sequence
+
+This is the original design sequence. For current status and work order, see
+the [integration tracker](progress-tracker.md#next-work-mcp-toolkit-to-wiqd).
 
 1. **H1: contract review.** Inspect capabilities, discovery/configuration/history
    readers and public package boundaries. Agree the minimal schema and threat/

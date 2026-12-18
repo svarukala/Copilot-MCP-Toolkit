@@ -1,11 +1,14 @@
 # Progress and scenario tracker
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-18.
 
 This is the single progress index for the independent toolkit. Update statuses
 with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
+
+**Next:** [WIQD review backlog](#next-work-mcp-toolkit-to-wiqd). Start with
+the synthetic connector walkthrough, not a new extension or deployment.
 
 ## Consumer handoff and CLI review (2026-12-17)
 
@@ -2320,19 +2323,44 @@ not implement username/password or password-to-token authentication.
 
 ## Next work: MCP Toolkit to WIQD
 
-These are recommendations, not an already approved implementation backlog.
-Dependencies are explicit; list order alone does not authorize or require work.
-See [the proposal](wiqd-handoff.md) for acceptance criteria and ownership.
+[Tracking issue #26](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/26)
+orders the remaining review work after
+[PR #19](https://github.com/svarukala/Copilot-MCP-Toolkit/pull/19). Use one
+reviewable change at a time. Record the outcome, limitations and evidence here
+before closing each issue. Order is a preference, not an approval or dependency.
+
+### Offline queue
+
+| Order | Issue | Completion gate |
+| --- | --- | --- |
+| 1 | [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22) - synthetic connector walkthrough | Trace the [sample handoff](../examples/mcp/consumer-handoff.json) to a WIQD connector and its tool file. Preserve the exact schema and annotation values. Distinguish source checks from package and consumer results. |
+| 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | Record supported capabilities on a pinned WIQD version, unresolved registration requirements and reproducible validation gaps. Separate WIQD-owned findings from Toolkit work. |
+| 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | Align README, help and skill guidance: direct REST or existing MCP first; for a new server, source-only and bounded execution are alternatives. WIQD does not require an FCC draft. |
+| 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | Check advertised and accepted feedback/preview flags together. Retain machine-readable errors and full approval requirements. |
+| 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | Compare a pinned CLI artifact with an approved distribution channel and the manual alternative. Specify integrity, compatibility, ownership and rollback without publishing. |
+| 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |
+
+If the WIQD environment blocks the walkthrough, record exactly what is missing
+and take UX1 next. H6 does not depend on the CLI cleanup or an extension.
+Keep native APIM annotations [#7](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/7)
+and gateway fidelity [#8](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/8)
+separate. Revisit [additional hosting and auth profiles](#requested-capability-backlog)
+only for demonstrated needs.
+
+### Integration milestones and decisions
+
+See [the proposal](wiqd-handoff.md) for ownership. Neither the queue nor an
+offline result authorizes live qualification, upstream changes or distribution.
 
 | ID | Priority | Work | Owner | Status | Depends on / completion gate |
 | --- | --- | --- | --- | --- | --- |
 | H1 | P0 | Define versioned consumer-neutral handoff and privacy/freshness rules | MCP Toolkit | Local design/internal validator and synthetic checks implemented | Agree consumer-side contract; no adapter or live compatibility implied. See [version 1](consumer-handoff.md) |
 | H2 | P0 | Verify secretless Entra to WIQD/Cowork credential-registration compatibility | Shared auth preparation/execution here; WIQD owns consumer mapping | Public-contract mapping reviewed 2026-11-17; installed WIQD and consumer compatibility unverified | Documented SSO route uses an auth-config reference; resource URI, v2 audience, token-store caller, scope/consent and app restrictions still require qualification. AUTH3/AUTH4 do not establish live auth/package compatibility; AUTH5 remains narrow reference metadata |
 | H3 | P1 | Implement reviewed local handoff export and offline contract tests | MCP Toolkit | CLI exporter and synthetic checks implemented | H1; no login, discovery, proof replay or evidence renewal during export |
-| H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | Not started | H1, H2; observed tools mapped to required package artifact, not invented |
-| H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | Proposed | Confirm each gap against current behavior before proposing fixes |
-| H6 | P1 | Verify one MCP Toolkit -> WIQD -> Cowork journey | Explicitly authorized operator | Not started | H2, H3, H4 and applicable H5; fresh purpose/approvals, bounded cost, separate layer results |
-| H7 | P2 | Decide whether a thin deterministic WIQD adapter/extension is justified | Joint | Deferred | H4/H6 experience; no duplicated infrastructure/auth engine |
+| H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | Next, offline only | H1, H3 and H2's documented mapping suffice for the example. Real sign-in is not a prerequisite or a result. |
+| H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | Investigation queued; upstream changes not authorized | Confirm each gap against current behavior before proposing fixes |
+| H6 | P1 | Verify one MCP Toolkit -> WIQD -> Cowork journey | Explicitly authorized operator | Awaiting prerequisites and separate approval | H2 preparation, H3, H4 and blocking H5 gaps; agree fresh purpose, identity, resources, phases, call/cost bounds and cleanup. Report each layer separately. |
+| H7 | P2 | Decide whether a thin deterministic WIQD adapter/extension is justified | Joint | Deferred | Use H4/H6 evidence and DIST1 to choose guidance, an upstream fix or an optional external adapter. Require repeated friction and an owner; no duplicate infrastructure, auth or packaging engine. |
 | Q1 | P2 | Linux/offline packed portability run | MCP Toolkit | Complete for the packed-consumer test | Full fresh packed-consumer test passed on Linux Node 22.23.3 with offline installation and denied runtime networking/subprocesses; Windows counterpart also passed. Twelve focused Linux checks are separate prior evidence. Full Linux suite and live authentication are not claimed |
 | Q2 | P2 | Resolve provider invalid-key rejection uncertainty | Separate provider-specific investigation | Inconclusive | New justified purpose, exact approvals and cost bounds; never replay consumed checks |
 | R1 | Later | Archive the frozen Cowork repository | Repository owner | Deferred | Account for remaining consumer handoff needs and obtain explicit archive decision |
