@@ -1,6 +1,6 @@
 # Session handoff
 
-Last updated: 2026-11-19. This is the starting point for a new MCP Toolkit session.
+Last updated: 2026-12-18. This is the starting point for a new MCP Toolkit session.
 It contains public engineering context only, not credentials or execution authority.
 
 ## Decisions and current baseline
@@ -51,7 +51,8 @@ It contains public engineering context only, not credentials or execution author
   the actual registered URI, token-store caller, preauthorization, redirect,
   consent and consumer app binding independently. The current settings
   attestation does not cover all these gates. WIQD source validation, package
-  upload validation and DevPreview-only offline packaging are distinct.
+  upload validation and [offline packaging](wiqd-walkthrough.md#4-keep-the-checks-separate)
+  are distinct.
   No adapter, provider action or historical schema upgrade was performed. See
   [the compatibility matrix and next boundary](wiqd-handoff.md#h2-public-contract-review-2026-11-17).
 
@@ -1085,14 +1086,15 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-The user subsequently prioritized custom federated connector demo preparation.
-Start with [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
+For WIQD integration, start with [H2/H5 in the offline queue](progress-tracker.md#offline-queue).
+For the separate custom federated connector demo, see
+[FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
 rehearsal are implemented. A separately authorized anonymous-MCP pilot has now
 completed toolkit discovery, private bundle writing and admin registration.
 The admin reports Ready, enabled, visible to everyone, and three read-only tools.
-Attributed live consumer acceptance remains unverified. The original H1/H2 recommendation below
-still applies to the broader WIQD integration, not automatic completion by FCC.
+Attributed live consumer acceptance remains unverified. The FCC pilot does
+not establish WIQD compatibility.
 
 FCC milestones are committed in `1ec9bc0` and `13263f5`. The Windows/Node 24.19.0
 run passed all 607 offline tests, syntax checking and strict TypeScript checks.
@@ -1336,17 +1338,16 @@ keep real endpoint/identity/project details only in private operator inputs,
 never in these public notes. The intended app ID and existing WIQD project
 still need explicit selection. No live operation is implied by this code.
 
-Start with H1 in [the tracker](progress-tracker.md): inspect current machine
-contracts and propose a small consumer-neutral handoff schema, without changing
-public APIs or invoking cloud services. Confirm the intended implementation scope
-with the user. Prioritize the authentication compatibility investigation H2
-alongside it; do not assume that a working Entra endpoint implies a working
-Cowork OAuth registration.
+H1 and H3 provide the [local contract and exporter](consumer-handoff.md).
+The [H4 rehearsal](wiqd-walkthrough.md) checked a synthetic connector with
+WIQD's writer, not an installed CLI or package. Next is
+[H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21):
+confirm the pinned CLI capabilities, compare the [auth mapping](wiqd-handoff.md#h2-public-contract-review-2026-11-17)
+and record exactly which files and unresolved references are checked offline.
 
-Then use a synthetic example to document the WIQD consumption path. Implement an
-export/import only through reviewed scope; do not invent command names in usage
-examples before commands actually exist. One separately approved live end-to-end
-journey comes after offline contract and adapter checks, not before them.
+Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
+time. No extension, live registration, package upload or proof replay is
+needed for the walkthrough. H6 requires a new purpose and separate approvals.
 
 Useful local entry points:
 

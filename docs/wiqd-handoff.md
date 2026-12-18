@@ -5,7 +5,9 @@ Use `mcp-consumer-handoff-plan` and `mcp-consumer-handoff-bundle` with an
 existing descriptor and observed capture. This is not a WIQD input command,
 adapter or extension. The separate manual registration handoff targets the
 WIQD plugin lifecycle with explicit offline source validation. Consumer
-acceptance remains unverified. See [progress-tracker.md](progress-tracker.md).
+acceptance remains unverified. Follow the [synthetic WIQD walkthrough](wiqd-walkthrough.md)
+for a connector-only example using existing authoring commands. See the
+[offline queue](progress-tracker.md#offline-queue) for the separate compatibility review.
 
 ## Historical design and contract reviews
 
@@ -175,7 +177,7 @@ plugin-authoring skill for consumer work.
 | Gap | Recommended treatment | Acceptance boundary |
 | --- | --- | --- |
 | Endpoint/tool metadata transfer | MCP Toolkit exports a bounded consumer-neutral descriptor; WIQD maps it to its package | No fabricated tools, silent schema loss or raw recovery archive import |
-| Cowork `mcpToolDescription` | WIQD consumer workflow creates/includes the required file from observed tool definitions | Correct package-relative path and actual supported structure; URL-only schema validity is insufficient |
+| `mcpToolDescription` fidelity | The walkthrough explicitly includes the observed definitions even when WIQD allows a URL-only connector | Verify the package-relative file and its contents. This tests static transfer, not whether a particular runtime uses the file or discovers tools dynamically. |
 | Entra and credential registration | Investigate current WIQD/platform support; keep MCP service setup separate from consumer OAuth registration | Verify audience/scopes/client relationships and secretless registration explicitly; preserve manual checkpoint if unsupported |
 | Validation blind spots | Prefer fixes in upstream WIQD and its existing skill/validation hooks | Report checks skipped for skill-only/connector-only packages; do not imply static validation checks everything |
 | Evidence/freshness interpretation | Export observations with timestamps, provenance and limitations, not executable authority | Expired/unverified/unknown/consumed evidence stays labeled and cannot authorize a retry |
@@ -226,6 +228,9 @@ changes. A live integration journey requires a genuinely new reviewed purpose;
 existing Tavily ordinary/dedicated attempts cannot become convenience retries.
 
 ## Implementation sequence
+
+This is the original design sequence. For current status and work order, see
+the [integration tracker](progress-tracker.md#next-work-mcp-toolkit-to-wiqd).
 
 1. **H1: contract review.** Inspect capabilities, discovery/configuration/history
    readers and public package boundaries. Agree the minimal schema and threat/
