@@ -185,11 +185,15 @@ for (const parameterized of [false, true]) test(`Entra existing execution uses o
   }
 });
 
-for (const condition of ['toolError', 'unknown']) test(`${condition} remains consumed and blocks resume without raw diagnostics`, async t => {
-  const f = await setup(t); f.state[condition] = true;
+for (const condition of ['toolError', 'unknown', 'failedAssertion']) test(`${condition} remains consumed and blocks resume without raw diagnostics`, async t => {
+  const f = await setup(t);
+  if (condition === 'failedAssertion') {
+    f.creation.proof.resultAssertion = { kind: 'json-array-string-field-v1', field: 'missing', maxItems: 5, maxStringLength: 40 };
+  } else f.state[condition] = true;
   await f.start();
   const result = await runExecution(f.active, f.deps);
   assert.equal(result.status, 'blocked');
+  assert.equal(result.protocol, condition === 'unknown' ? 'unknown' : 'failed-historical');
   assert.equal(result.consumption.providerCalls, 1);
   assert.equal(f.state.tools.length, 1);
   assert.equal((await runExecution(f.active, f.deps)).status, 'blocked');

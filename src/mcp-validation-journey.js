@@ -22,7 +22,7 @@ import { assertMcpProofHistory } from './mcp-proof-history.js';
 import { planInteractiveSession, runInteractiveSession } from './mcp-interactive-session.js';
 import { readHandoverRelease, planHandover, writeHandover } from './mcp-handover.js';
 import { planMcpEvidenceExport, exportMcpEvidence } from './mcp-evidence.js';
-import { checkedResultAssertion } from './mcp-result-assertion.js';
+import { checkedResultAssertion, proofPassed } from './mcp-result-assertion.js';
 import { oauthProfiles } from './recipes/container-apps/backend-auth.js';
 
 const object = (properties, required = Object.keys(properties)) => ({ type: 'object', additionalProperties: false, properties, required });
@@ -337,8 +337,7 @@ async function inspect(run) {
   const failedExecution = run.events.some(e => e.kind === 'result' && ['failed', 'unknown'].includes(e.data.status));
   const protocol = attempts.some(a => a.status === 'unresolved') ? 'unknown'
     : attempts.length ? attempts.length === 1 && matching.length === 1
-      ? matching[0].protocolStatus === 'protocol-success'
-        && (!matching[0].backendAssertion || matching[0].backendAssertion.status === 'passed') ? 'passed-historical' : 'failed-historical'
+      ? proofPassed(matching[0].protocolStatus, matching[0].backendAssertion) ? 'passed-historical' : 'failed-historical'
       : 'consumed-outside-run' : 'pending';
   const blocked = Boolean(run.pending || failedExecution || locks.length || relatedBarrier
     || Object.values(owner).some(m => m.outcome === 'failed')
@@ -601,8 +600,7 @@ function resultStatus(phase, result) {
   if (phase === 'session' && result.status === 'discovered-proof-declined') return 'declined';
   if (['proof', 'session'].includes(phase)) {
     const value = result.result ?? result;
-    return value.status === 'protocol-success' && (!value.backendAssertion || value.backendAssertion.status === 'passed')
-      ? 'passed' : value.status === 'unknown' ? 'unknown' : 'failed';
+    return proofPassed(value.status, value.backendAssertion) ? 'passed' : value.status === 'unknown' ? 'unknown' : 'failed';
   }
   if (phase === 'provision') return result.lifecycleStatus === 'completed' ? 'passed' : 'unknown';
   if (phase === 'reconcile') return ['reconciled-not-deployed', 'configuration-observed-not-runtime-tested'].includes(result.status) ? 'passed' : 'unknown';

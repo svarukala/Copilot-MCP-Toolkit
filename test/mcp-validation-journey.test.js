@@ -260,6 +260,7 @@ for (const state of [{}, { invalid: true }, { toolError: true }, { unknown: true
     assert.equal(proof.approvalToken, (await nextValidation(f.active)).approvalToken);
     await assert.rejects(runValidation({ ...f.active, approval: proof.approvalToken }), { code: 'MCP_VALIDATION_FLAGS' });
     const result = await f.step({}, deps);
+    assert.equal(result.report.steps.at(-1).status, state.unknown ? 'unknown' : state.invalid || state.toolError ? 'failed' : 'passed');
     assert.equal(result.report.protocol, state.unknown ? 'unknown' : state.invalid || state.toolError ? 'failed-historical' : 'passed-historical');
     assert.equal(fixture.calls.filter(m => m === 'tools/call').length, 1);
     const after = await nextValidation(f.active);

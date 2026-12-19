@@ -1090,7 +1090,10 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For the Toolkit simplification review, start with [ORCH1 in the offline queue](progress-tracker.md#offline-queue).
+The [Toolkit offline queue](progress-tracker.md#offline-queue) is complete.
+Review [H6 prerequisites](wiqd-handoff.md#h6-gono-go-checklist) with WIQD
+before seeking approval for a fresh, bounded scenario.
+
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1351,13 +1354,12 @@ bounded execution and WIQD handoff from optional consumer drafts.
 `--summary`, `--progress` and `--compact` without changing approvals.
 [DIST1](wiqd-handoff.md#distribution-decision) keeps the manual workflow.
 Read-only comparison of handoff, project and ZIP is a candidate for H7, not
-an approved extension or release. Next, [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25)
-reviews the existing execution, validation, session and resume paths for
-one duplicated decision worth sharing. No refactor is required by default.
+an approved extension or release. [ORCH1](progress-tracker.md#orchestration-review-2026-12-19)
+shares the proof verdict across validation and the CLI. Execution still
+delegates to the creation journey; no WIQD-specific runner is needed.
 
-Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
-time. No extension, live registration, package upload or proof replay is
-needed for the walkthrough. H6 requires a new purpose and separate approvals.
+No extension, live registration, package upload or proof replay is needed
+for the walkthrough. H6 requires a new purpose and separate approvals.
 
 Useful local entry points:
 

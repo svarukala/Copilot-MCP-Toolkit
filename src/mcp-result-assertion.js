@@ -1,6 +1,10 @@
 import { boundedSnapshot, metadataDigest, requireMetadata } from './anonymous-metadata.js';
 import { secretIssues } from './validation.js';
 
+export function proofPassed(protocolStatus, backendAssertion) {
+  return protocolStatus === 'protocol-success' && (!backendAssertion || backendAssertion.status === 'passed');
+}
+
 export function checkedResultAssertion(value, code = 'PROOF_SCHEMA_UNSUPPORTED') {
   const assertion = boundedSnapshot(value);
   requireMetadata(assertion && Object.keys(assertion).sort().join(',') === 'field,kind,maxItems,maxStringLength'

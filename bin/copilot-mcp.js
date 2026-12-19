@@ -9,6 +9,7 @@ import { TOOLKIT_ROOT, assertProjectPath, resolveWorkspaceRoot, withCliWorkspace
 import { createPrompter, guidedArguments } from '../src/guided.js';
 import { runAzureCommand, sanitizeProvisioningErrorCode } from '../src/azure.js';
 import { capabilities } from '../src/machine-contract.js';
+import { proofPassed } from '../src/mcp-result-assertion.js';
 import { mcpServerInputSchema } from '../src/mcp-server.js';
 import { HELP, consumerExports, feedbackCommands } from '../src/help.js';
 export { approvalToken } from '../src/contract.js';
@@ -306,8 +307,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
           ...terminalCallbacks(),
         }, sessionDependencies);
         print(result, true);
-        return result.status === 'protocol-success'
-          && (!result.backendAssertion || result.backendAssertion.status === 'passed') ? 0 : 2;
+        return proofPassed(result.status, result.backendAssertion) ? 0 : 2;
       } finally { process.removeListener('SIGINT', cancel); process.removeListener('SIGTERM', cancel); }
     }
     if (command === 'mcp-terminal-handoff') {
@@ -632,8 +632,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
               ...(result.result.backendAssertion.status !== 'passed'
                 ? { recovery: 'Backend qualification did not pass. Preserve this sent-call journal; investigate the backend without replaying this proof.' } : {}) } : {}) }
             : { evidence: result.result.evidence }) }, true);
-        return proof && (result.result.status !== 'protocol-success'
-          || result.result.backendAssertion && result.result.backendAssertion.status !== 'passed') ? 2 : 0;
+        return proof && !proofPassed(result.result.status, result.result.backendAssertion) ? 2 : 0;
       } finally { process.removeListener('SIGINT', cancel); process.removeListener('SIGTERM', cancel); }
     }
 
