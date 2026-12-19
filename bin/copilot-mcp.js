@@ -10,7 +10,7 @@ import { createPrompter, guidedArguments } from '../src/guided.js';
 import { runAzureCommand, sanitizeProvisioningErrorCode } from '../src/azure.js';
 import { capabilities } from '../src/machine-contract.js';
 import { mcpServerInputSchema } from '../src/mcp-server.js';
-import { HELP, consumerExports } from '../src/help.js';
+import { HELP, consumerExports, feedbackCommands } from '../src/help.js';
 export { approvalToken } from '../src/contract.js';
 function print(value, json) {
   cliPlanSummary(value);
@@ -47,7 +47,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
         ...['project', 'output', 'config', 'workspace-root', 'phase', 'consumer', 'tenant-id', 'approve',
           'subscription-id', 'account-name', 'archive', 'sha256', 'persistence'].map(key => [key, { type: 'string' }]),
         ...['json', 'help', 'version', 'interactive', 'allow-cloud', 'allow-network', 'allow-local', 'allow-provider', 'confirm-identity',
-          'experimental-configuration', 'use-device-code', 'progress', 'summary', 'compact'].map(key => [key, { type: 'boolean' }]),
+          'experimental-configuration', 'use-device-code', ...Object.keys(feedbackCommands)].map(key => [key, { type: 'boolean' }]),
       ]),
     });
     json = Boolean(options.json);
@@ -55,9 +55,11 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (options.version) { print(json ? { version: '0.1.0' } : '0.1.0', json); return 0; }
     if (positionals.length > 1) throw new Error('Only one command is accepted.');
     let command = positionals[0] ?? 'init';
-    if (options.compact && !['mcp-container-apps-plan', 'mcp-hosting-plan'].includes(command)) {
-      throw new Error('--compact is supported only for mcp-container-apps-plan and mcp-hosting-plan.');
-    }
+    if (options.consumer !== undefined && command !== 'mcp-onboard') throw new Error('--consumer applies only to mcp-onboard.');
+    // Validate display options once, before prompting or opening a workspace.
+    configureCliFeedback(command, options);
+    const compact = options.compact;
+    for (const flag of Object.keys(feedbackCommands)) delete options[flag];
     if (command === 'init') {
       if (json || !process.stdin.isTTY || !process.stderr.isTTY) throw new Error('Guided review requires a terminal. Use the explicit commands with --json in automation.');
       prompter = createPrompter();
@@ -66,8 +68,6 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       return nextArgs ? main(nextArgs, { runAzure, mcpProjectOperation, onMcpDeviceCode, mcpAuthTransport }) : 2;
     }
     standaloneMcp = command.startsWith('mcp-');
-    if (options.consumer !== undefined && command !== 'mcp-onboard') throw new Error('--consumer applies only to mcp-onboard.');
-    configureCliFeedback(command, { progress: options.progress, summary: options.summary });
     const evidenceCommands = ['mcp-export-plan', 'mcp-export', 'mcp-archive-inspect', 'mcp-restore-plan', 'mcp-restore'];
     if (['archive', 'sha256', 'persistence'].some(key => options[key] !== undefined)
       && !evidenceCommands.includes(command) && !(command === 'mcp-resume' && options.archive === undefined && options.sha256 === undefined)) {
@@ -124,7 +124,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-build-recovery-schema', 'mcp-build-recovery-plan', 'mcp-build-recovery-run'].includes(command)) {
       const kind = command.slice('mcp-build-recovery-'.length);
       const allowed = kind === 'schema' ? ['json'] : ['workspace-root', 'project', 'config', 'output', 'json',
-        ...(kind === 'run' ? ['approve', 'allow-local', 'allow-network'] : ['summary'])];
+        ...(kind === 'run' ? ['approve', 'allow-local', 'allow-network'] : [])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || kind !== 'schema' && (!workspaceRoot || !options.project || !options.config || !options.output)) {
         throw new Error('Build-only recovery requires explicit --workspace-root, sealed source --project, --config and new --output; run also requires exact --approve --allow-local --allow-network. No cloud authority.');
@@ -148,7 +148,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       const recovered = command.startsWith('mcp-recovered-image-');
       const kind = command.slice(recovered ? 'mcp-recovered-image-'.length : 'mcp-verified-image-'.length);
       const allowed = kind === 'schema' ? ['json'] : ['workspace-root', 'project', 'config', 'output', 'json',
-        ...(kind === 'run' ? ['approve', 'allow-local', 'allow-network', 'allow-cloud'] : ['summary'])];
+        ...(kind === 'run' ? ['approve', 'allow-local', 'allow-network', 'allow-cloud'] : [])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || kind !== 'schema' && (!workspaceRoot || !options.project || !options.config || !options.output)) {
         throw new Error('Image continuation requires explicit --workspace-root, sealed --project, --config and new --output; run additionally requires exact --approve and all effect flags.');
@@ -175,9 +175,9 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       const kind = command.slice('mcp-execution-'.length);
       const allowed = {
         schema: ['json'],
-        plan: ['workspace-root', 'config', 'output', 'json', 'summary'],
+        plan: ['workspace-root', 'config', 'output', 'json'],
         start: ['workspace-root', 'config', 'output', 'json', 'approve'],
-        run: ['workspace-root', 'project', 'json', 'interactive', 'progress'],
+        run: ['workspace-root', 'project', 'json', 'interactive'],
         status: ['workspace-root', 'project', 'json'],
         record: ['workspace-root', 'project', 'config', 'json'],
       }[kind];
@@ -221,10 +221,10 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       const kind = command.slice('mcp-validation-'.length);
       const allowed = {
         schema: ['json'],
-        plan: ['workspace-root', 'config', 'output', 'json', 'summary'],
+        plan: ['workspace-root', 'config', 'output', 'json'],
         start: ['workspace-root', 'config', 'output', 'json', 'approve'],
-        next: ['workspace-root', 'project', 'config', 'phase', 'json', 'summary'],
-        run: ['workspace-root', 'project', 'config', 'phase', 'json', 'approve', 'allow-network', 'allow-cloud', 'interactive', 'progress'],
+        next: ['workspace-root', 'project', 'config', 'phase', 'json'],
+        run: ['workspace-root', 'project', 'config', 'phase', 'json', 'approve', 'allow-network', 'allow-cloud', 'interactive'],
         status: ['workspace-root', 'project', 'json'],
       }[kind];
       if (Object.keys(options).some(key => !allowed.includes(key)) || kind !== 'schema' && (!workspaceRoot
@@ -267,7 +267,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-host-schema', 'mcp-host-plan', 'mcp-host-run'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan');
       const allowed = schema ? ['json'] : ['workspace-root', 'project', 'config', 'output', 'json',
-        ...(planning ? ['summary'] : ['approve', 'allow-local', 'allow-network', 'allow-cloud'])];
+        ...(planning ? [] : ['approve', 'allow-local', 'allow-network', 'allow-cloud'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.project || !options.config || !options.output)) {
         throw new Error('Host operations require explicit --workspace-root, --project, --config and new --output JSON. Run requires exact --approve and applicable --allow-local/--allow-network/--allow-cloud.');
@@ -288,7 +288,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     }
     if (['mcp-session-plan', 'mcp-session'].includes(command)) {
       const planning = command.endsWith('-plan');
-      const allowed = ['workspace-root', 'project', 'config', 'json', ...(planning ? ['summary'] : ['approve', 'allow-network', 'interactive'])];
+      const allowed = ['workspace-root', 'project', 'config', 'json', ...(planning ? [] : ['approve', 'allow-network', 'interactive'])];
       if (Object.keys(options).some(key => !allowed.includes(key)) || !workspaceRoot || !options.project || !options.config) {
         throw new Error('Session plan/run requires explicit --workspace-root, --project and --config. Run additionally requires --approve, --allow-network and --interactive in a real terminal.');
       }
@@ -321,7 +321,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     }
     if (['mcp-bootstrap-schema', 'mcp-bootstrap-plan', 'mcp-bootstrap-bundle'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan');
-      const allowed = schema ? ['json'] : ['workspace-root', 'config', 'output', 'json', ...(planning ? ['summary'] : ['approve'])];
+      const allowed = schema ? ['json'] : ['workspace-root', 'config', 'output', 'json', ...(planning ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.config || !options.output)) {
         throw new Error('Bootstrap schema accepts --json. Plan/bundle require --workspace-root, --config and new --output JSON; bundle needs exact --approve. No live operations.');
@@ -335,7 +335,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-recipe-review-schema', 'mcp-recipe-review-plan', 'mcp-recipe-review-bundle'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan');
       const allowed = schema ? ['json'] : ['project', 'workspace-root', 'config', 'output', 'json',
-        ...(planning ? ['summary'] : ['approve'])];
+        ...(planning ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.project || !options.config || !options.output)) {
         throw new Error('Recipe review plan/bundle requires --workspace-root, --project, --config and new --output JSON. Bundle needs exact --approve. No live operations.');
@@ -349,7 +349,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-operator-schema', 'mcp-operator-plan', 'mcp-operator-record', 'mcp-operator-status'].includes(command)) {
       const schema = command.endsWith('-schema'), status = command.endsWith('-status'), planning = command.endsWith('-plan');
       const allowed = schema ? ['json'] : ['project', 'workspace-root', 'json',
-        ...(status ? [] : ['config', ...(planning ? ['summary'] : ['approve'])])];
+        ...(status ? [] : ['config', ...(planning ? [] : ['approve'])])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.project || !status && !options.config)) {
         throw new Error('Operator schema accepts --json; plan/record/status require --workspace-root and --project. Plan/record need --config; record needs exact --approve. Local journal only, no execution.');
@@ -363,7 +363,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     }
     if (['mcp-handover-schema', 'mcp-handover-plan', 'mcp-handover-bundle'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan');
-      const allowed = schema ? ['json'] : ['workspace-root', 'project', 'config', 'output', 'json', ...(planning ? ['summary'] : ['approve'])];
+      const allowed = schema ? ['json'] : ['workspace-root', 'project', 'config', 'output', 'json', ...(planning ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.project || !options.config || !options.output)) {
         throw new Error('Handover requires --workspace-root, sealed hosting --project, --config and a new --output directory. Bundle requires exact --approve. Local files only.');
@@ -378,7 +378,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       'mcp-recipe-reference-plan', 'mcp-recipe-reference-create'].includes(command)) {
       const source = command === 'mcp-recipe-source-plan', planning = command.endsWith('-plan');
       const allowed = ['project', 'workspace-root', 'json', ...(source ? [] : ['config', 'output',
-        ...(planning ? ['summary'] : ['approve'])])];
+        ...(planning ? [] : ['approve'])])];
       if (Object.keys(options).some(key => !allowed.includes(key)) || !workspaceRoot || !options.project
         || !source && (!options.config || !options.output)) {
         throw new Error('Recipe artifacts require --workspace-root and --project; release/reference also require --config and new --output. Writes need exact --approve. No live effects.');
@@ -394,7 +394,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-container-apps-schema', 'mcp-container-apps-plan', 'mcp-container-apps-create',
       'mcp-hosting-schema', 'mcp-hosting-plan', 'mcp-hosting-create'].includes(command)) {
       const schema = command.endsWith('-schema'), planning = command.endsWith('-plan'), hosting = command.startsWith('mcp-hosting-');
-      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? ['summary', 'compact'] : ['approve'])];
+      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!workspaceRoot || !options.config || !options.output)) {
         throw new Error('Hosting schema accepts --json only. Plan/create requires --workspace-root, --config and a new --output directory; create also needs exact --approve. Local source generation only.');
@@ -403,14 +403,14 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       if (schema) print(hosting ? recipe.hostingSchema : recipe.containerAppsSchema, true);
       else print(await (hosting ? planning ? recipe.planHostingRecipe : recipe.writeHostingRecipe
         : planning ? recipe.planContainerApps : recipe.writeContainerApps)({
-        config: options.config, output: options.output, workspaceRoot, approval: options.approve, compact: options.compact,
+        config: options.config, output: options.output, workspaceRoot, approval: options.approve, compact,
       }), true);
       return 0;
     }
     if (['mcp-auth-execution-schema', 'mcp-auth-execution-plan', 'mcp-auth-execute', 'mcp-auth-execution-status'].includes(command)) {
       const schema = command === 'mcp-auth-execution-schema', status = command === 'mcp-auth-execution-status';
       const allowed = schema ? ['json'] : ['workspace-root', 'project', 'json', ...(status ? [] : ['config', 'phase',
-        ...(command === 'mcp-auth-execution-plan' ? ['summary'] : ['approve', 'allow-provider', 'allow-network',
+        ...(command === 'mcp-auth-execution-plan' ? [] : ['approve', 'allow-provider', 'allow-network',
           'allow-cloud', 'interactive', 'confirm-identity'])])];
       if (Object.keys(options).some(key => !allowed.includes(key)) || !schema && (!workspaceRoot || !options.project)
         || !schema && !status && (!options.phase || options.phase !== 'close' && !options.config)) {
@@ -434,7 +434,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     }
     if (['mcp-auth-wiqd-schema', 'mcp-auth-wiqd-plan', 'mcp-auth-wiqd-bundle'].includes(command)) {
       const schema = command === 'mcp-auth-wiqd-schema', planning = command === 'mcp-auth-wiqd-plan';
-      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? ['summary'] : ['approve'])];
+      const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json', ...(planning ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!options.config || !options.output || !workspaceRoot)) {
         throw new Error('WIQD handoff schema accepts only --json. Plan/bundle needs --workspace-root, --config and new --output; bundle needs exact --approve. No WIQD execution or credential access.');
@@ -449,7 +449,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-auth-registration-schema', 'mcp-auth-registration-plan', 'mcp-auth-registration-bundle'].includes(command)) {
       const schema = command === 'mcp-auth-registration-schema';
       const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json',
-        ...(command === 'mcp-auth-registration-plan' ? ['summary'] : ['approve'])];
+        ...(command === 'mcp-auth-registration-plan' ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!options.config || !options.output || !workspaceRoot)) {
         throw new Error('Registration schema accepts only --json. Plan/bundle requires --workspace-root, --config and new --output; bundle also needs exact --approve. Preparation only: no login or registration execution.');
@@ -466,7 +466,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (['mcp-fcc-schema', 'mcp-fcc-plan', 'mcp-fcc-bundle'].includes(command)) {
       const schema = command === 'mcp-fcc-schema';
       const allowed = schema ? ['json'] : ['config', 'output', 'workspace-root', 'json',
-        ...(command === 'mcp-fcc-plan' ? ['summary'] : ['approve'])];
+        ...(command === 'mcp-fcc-plan' ? [] : ['approve'])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || !schema && (!options.config || !options.output || !workspaceRoot)) {
         throw new Error('FCC schema accepts only --json. FCC plan/bundle requires --workspace-root, --config and new --output; bundle also needs exact --approve. No live operations are supported.');
@@ -492,7 +492,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       const exporting = command.startsWith('mcp-export'), inspecting = command === 'mcp-archive-inspect';
       const allowed = ['workspace-root', 'json', ...(inspecting ? ['archive', 'sha256']
         : [...(exporting ? ['project'] : ['archive', 'sha256']), 'output', 'persistence',
-          ...(command.endsWith('-plan') ? ['summary'] : ['approve'])])];
+          ...(command.endsWith('-plan') ? [] : ['approve'])])];
       if (Object.keys(options).some(key => !allowed.includes(key))
         || (exporting ? !options.project : !options.archive || !options.sha256) || !inspecting && !options.output) {
         throw new Error('Use only the documented evidence inputs, a new --output, and exact --approve for writes. Inspection/restore require the independently retained --sha256.');
@@ -507,7 +507,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
     if (command === 'mcp-resume') {
       if (!options.project || Object.keys(options).some(key => !['project', 'config', 'workspace-root', 'phase',
         'tenant-id', 'subscription-id', 'account-name', 'use-device-code', 'approve', 'allow-cloud', 'allow-network',
-        'interactive', 'json', 'summary', 'progress', 'persistence'].includes(key))) throw new Error('Resume requires --project and only supported resume/selection/approval options.');
+        'interactive', 'json', 'persistence'].includes(key))) throw new Error('Resume requires --project and only supported resume/selection/approval options.');
       const { planMcpResume } = await import('../src/mcp-resume.js');
       const persistence = options.persistence === undefined ? undefined
         : (await import('../src/mcp-recovery.js')).persistenceGuidance(options.persistence);
@@ -703,7 +703,7 @@ async function mainWithFeedback(args, { runAzure = runAzureCommand, mcpProjectOp
       const hosting = command.startsWith('mcp-host-');
       if (hosting && (!workspaceRoot || Object.keys(options).some(key => !['workspace-root', 'project', 'tenant-id',
         'subscription-id', 'account-name', 'use-device-code', 'json',
-        ...(command.endsWith('-plan') ? ['summary'] : ['approve', 'progress'])].includes(key)))) {
+        ...(command.endsWith('-plan') ? [] : ['approve'])].includes(key)))) {
         throw new Error('Hosting account selection requires an explicit workspace, sealed recipe project and exact tenant/subscription/account; sign-in has its own approval.');
       }
       const projectDir = await assertProjectPath(path.resolve(options.project));

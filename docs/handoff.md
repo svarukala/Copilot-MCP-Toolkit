@@ -1,6 +1,6 @@
 # Session handoff
 
-Last updated: 2026-12-18. This is the starting point for a new MCP Toolkit session.
+Last updated: 2026-12-19. This is the starting point for a new MCP Toolkit session.
 It contains public engineering context only, not credentials or execution authority.
 
 ## Decisions and current baseline
@@ -1090,7 +1090,7 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For WIQD integration, start with [CLI1 in the offline queue](progress-tracker.md#offline-queue).
+For WIQD integration, start with [DIST1 in the offline queue](progress-tracker.md#offline-queue).
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1346,9 +1346,12 @@ H1 and H3 provide the [local contract and exporter](consumer-handoff.md).
 The [H4 rehearsal](wiqd-walkthrough.md) and [installed CLI review](wiqd-handoff.md#installed-wiqd-compatibility)
 cover synthetic authoring and local packaging, not consumer execution.
 [UX1](../README.md#recommended-path) separates local generation from fresh
-bounded execution and WIQD handoff from optional consumer drafts. Next is
-[CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23): compare
-`--summary`, `--progress` and `--compact` in help and command validation.
+bounded execution and WIQD handoff from optional consumer drafts.
+[CLI1](cli-contract.md#output-and-approvals) aligns help and validation for
+`--summary`, `--progress` and `--compact` without changing approvals.
+Next, [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24)
+compares a pinned CLI artifact, a versioned channel and the manual workflow.
+Design only: no publication, installation automation or WIQD changes.
 
 Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
 time. No extension, live registration, package upload or proof replay is

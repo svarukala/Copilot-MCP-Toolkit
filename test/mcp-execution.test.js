@@ -537,19 +537,33 @@ test('related consumed endpoint history cannot obtain a new execution grant', as
   assert.equal(f.state.tools.length, 1);
 });
 
-test('CLI execution plan/start/run has JSON stdout, a single review summary and no repeated proof question', async t => {
+test('CLI execution plan/start/run separates feedback from JSON and rejects invalid flags before effects', async t => {
   const f = await setup(t), stdout = [], stderr = [];
   t.mock.method(process.stdout, 'write', value => { stdout.push(String(value)); return true; });
   t.mock.method(process.stderr, 'write', value => { stderr.push(String(value)); return true; });
   const base = ['--workspace-root', f.root, '--json'];
   assert.equal(await main(['mcp-execution-plan', ...base, '--config', f.options.config, '--output', f.output, '--summary']), 0);
   const plan = JSON.parse(stdout.join('')); stdout.length = 0;
-  assert.match(stderr.join(''), /EXACT approvalToken: mcp-execution\//);
-  assert.equal(await main(['mcp-execution-start', ...base, '--config', f.options.config,
-    '--output', f.output, '--approve', plan.approvalToken]), 0);
+  assert.ok(stderr.join('').includes(`EXACT approvalToken: ${plan.approvalToken}`));
+  assert.doesNotMatch(stderr.join(''), /Paste the exact proof|Separate exact proof review/);
+  const start = ['mcp-execution-start', ...base, '--config', f.options.config,
+    '--output', f.output, '--approve', plan.approvalToken];
+  stderr.length = 0;
+  assert.equal(await main([...start, '--progress']), 1);
+  assert.equal(JSON.parse(stdout.splice(0).join('')).code, 'CLI_ERROR');
+  await assert.rejects(readdir(f.output), { code: 'ENOENT' });
+  assert.equal(await main(start), 0);
   assert.equal(JSON.parse(stdout.join('')).status, 'authorized-not-executed'); stdout.length = 0;
-  assert.equal(await main(['mcp-execution-run', ...base, '--project', f.output], f.deps), 0);
+  const run = ['mcp-execution-run', ...base, '--project', f.output, '--progress'];
+  assert.equal(await main([...run, '--summary'], f.deps), 1);
+  const denied = JSON.parse(stdout.splice(0).join(''));
+  assert.equal(denied.code, 'CLI_ERROR');
+  assert.match(denied.error, /--summary/);
+  assert.deepEqual(stderr, []);
+  assert.deepEqual(f.state.calls, []);
+  assert.equal(await main(run, f.deps), 0);
   assert.equal(JSON.parse(stdout.join('')).status, 'execution-completed');
+  assert.match(stderr.join(''), /\[progress .*CLI finished/);
   assert.doesNotMatch(stderr.join(''), /Paste the exact proof|Separate exact proof review/);
   assert.equal(f.state.tools.length, 1);
 });

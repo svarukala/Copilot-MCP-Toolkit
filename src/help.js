@@ -48,6 +48,21 @@ export const commandFamilies = {
   registrationExecution: ['mcp-auth-execution-schema', 'mcp-auth-execution-plan', 'mcp-auth-execute', 'mcp-auth-execution-status'],
 };
 
+export const feedbackCommands = {
+  compact: ['mcp-hosting-plan', 'mcp-container-apps-plan'],
+  progress: ['mcp-account-switch', 'mcp-host-account-switch', 'mcp-reconcile', 'mcp-discover', 'mcp-proof',
+    'mcp-qualification', 'mcp-resume', 'mcp-validation-run', 'mcp-execution-run'],
+  summary: [
+    'mcp-account-plan', 'mcp-reconcile-plan', 'mcp-discovery-plan', 'mcp-proof-plan', 'mcp-qualification-plan', 'mcp-resume',
+    'mcp-export-plan', 'mcp-restore-plan', 'mcp-server-plan', 'mcp-fcc-plan', 'mcp-auth-registration-plan',
+    'mcp-auth-execution-plan', 'mcp-auth-wiqd-plan', 'mcp-container-apps-plan', 'mcp-recipe-release-plan',
+    'mcp-recipe-reference-plan', 'mcp-hosting-plan', 'mcp-handover-plan', 'mcp-bootstrap-plan', 'mcp-operator-plan',
+    'mcp-recipe-review-plan', 'mcp-host-plan', 'mcp-host-account-plan', 'mcp-session-plan', 'mcp-validation-plan',
+    'mcp-validation-next', 'mcp-execution-plan', 'mcp-verified-image-plan', 'mcp-build-recovery-plan', 'mcp-recovered-image-plan',
+    ...Array.from(consumerExports.keys()).filter(command => consumerExports.get(command).flags.includes('summary')),
+  ],
+};
+
 export const HELP = `Copilot MCP Toolkit (Node.js 22+)
 
 copilot-mcp <command> [options]
@@ -120,10 +135,14 @@ ${Object.entries(commandFamilies).map(([name, commands]) => `${name}: ${commands
 --experimental-configuration  V3-only read-only reconcile/refresh; no gateway replay.
 --archive ZIP --sha256 HEX External independent archive hash; inspection never extracts.
 --persistence MODE        unknown | ephemeral | persistent (declaration, not verification).
---summary                 Exact approval summary on stderr for supported plans/resume.
---compact                 Hosting plans only: review and artifact hashes, no files or approval token.
---progress                Opt-in stages/waits on stderr; account-switch/reconcile/discover/proof/qualification/resume.
 --json                    Machine-readable stdout. --help / --version are local.
+
+Feedback and previews (combine flags only when the command supports each):
+--summary                 Review on stderr, including the exact approval when available.
+--progress                Stage and wait updates on stderr, never in JSON stdout.
+--compact                 Review and artifact hashes only. No files or approval token,
+                          even with --summary. Review the full plan before approval.
+${Object.entries(feedbackCommands).map(([flag, commands]) => `  --${flag}: ${commands.toSorted().join(', ')}`).join('\n')}
 
 REST: OpenAPI 3.0.x JSON, explicit operation IDs, local references only. GET/query
 authoring and executable proof are narrower than generation. Generated APIM inbound

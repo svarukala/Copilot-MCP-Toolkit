@@ -1,14 +1,29 @@
 # Progress and scenario tracker
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-19.
 
 This is the single progress index for the independent toolkit. Update statuses
 with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
 
-**Next:** [CLI feedback and preview flags #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23).
-Compare help with the accepted flag combinations without broadening approvals.
+**Next:** [Distribution design #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24).
+Compare pinned distribution options with keeping the manual WIQD workflow.
+
+## CLI feedback and previews (2026-12-19)
+
+[CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23)
+uses the same command lists for help and validation of `--summary`,
+`--progress` and `--compact`. A one-time comparison against `94f74da`
+checked all seven nonempty flag sets across 120 commands: the same 46
+passed the flag check and 794 failed before workspace access. Feedback
+stays on stderr; [compact previews cannot authorize creation](cli-contract.md#output-and-approvals).
+
+All 16 focused offline tests passed on Windows, Node 24.19.0. The separate
+packed-consumer test timed out first at the overall limit and then during
+offline runtime installation. An isolated diagnostic run passed in 321 seconds
+with unchanged deadlines. The cause of the timing variation is unresolved.
+No live operations or WIQD changes.
 
 ## Choosing an entry point (2026-12-18)
 
@@ -2379,7 +2394,7 @@ before closing each issue. Order is a preference, not an approval or dependency.
 | 1 | [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22) - synthetic connector walkthrough | [Documented and checked at the connector-writer boundary](#synthetic-wiqd-handoff-2026-12-18). |
 | 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | [Installed CLI, mapping, validation gaps and ZIP checked](#installed-wiqd-offline-review-2026-12-18). Live interoperability remains unverified. |
 | 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | [Guidance and offline checks aligned](#choosing-an-entry-point-2026-12-18). Source-only generation and bounded execution are alternatives. |
-| 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | Check advertised and accepted feedback/preview flags together. Retain machine-readable errors and full approval requirements. |
+| 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | [Help and validation aligned](#cli-feedback-and-previews-2026-12-19). Same accepted combinations, JSON errors and full-plan approval requirements. |
 | 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | Compare a pinned CLI artifact with an approved distribution channel and the manual alternative. Specify integrity, compatibility, ownership and rollback without publishing. |
 | 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |
 

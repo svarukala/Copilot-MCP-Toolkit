@@ -47,8 +47,8 @@ async function fixture(t) {
     mcpProjectOperation: (dir, options, proof) => executeMcpProjectForTest(dir, options, proof,
       (source, options, guard, hooks) => (proof ? runMcpReadOnlyProofForTest : discoverMcpToolsForTest)(
         source, options, { ...transport, ...hooks, beforeRequest: guard })) };
-  const invoke = async (args, expected = 0) => {
-    const output = [], errors = [];
+  const invoke = async (args, expected = 0, errors = []) => {
+    const output = [];
     const out = t.mock.method(process.stdout, 'write', value => { output.push(value); return true; });
     const err = t.mock.method(process.stderr, 'write', value => { errors.push(value); return true; });
     try {
@@ -70,7 +70,10 @@ async function fixture(t) {
 test('resume is local, binds current history, delegates exact plans and consumes completed purposes', async t => {
   const f = await fixture(t);
   assert.equal((await planMcpResume(f.dir)).status, 'input-required');
-  const reviewed = await f.invoke(['mcp-resume', '--config', f.config, '--summary']);
+  const feedback = [];
+  const reviewed = await f.invoke(['mcp-resume', '--config', f.config, '--summary', '--progress'], 0, feedback);
+  assert.match(feedback.join(''), /\[progress .*CLI finished/);
+  assert.ok(feedback.join('').includes(`EXACT next.approval: ${reviewed.next.approval}`));
   assert.deepEqual(reviewed.next.plan, await planMcpProjectDiscovery(f.dir, {}));
   assert.equal(reviewed.next.phaseApproval, reviewed.next.plan.approvalDigest);
   assert.match(reviewed.next.approval, /^mcp-resume\/sha256:/);

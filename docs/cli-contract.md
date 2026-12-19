@@ -178,12 +178,16 @@ Exit 0 means the command completed in its documented sense, not universal readin
 Exit 1 is an error; exit 2 is a blocked/declined/non-passing supported outcome where
 the command distinguishes it. Inspect the structured status, not exit code alone.
 
-`--summary` writes a human summary and any exact approval to stderr for supported
-plans (including consumer and hosting), validation next and resume. Compact
-previews never offer an approval.
-`--progress` is supported on account-switch, reconcile, discover, proof,
-qualification and resume. It reports known stages, bounded wait updates and
-recorded budgets only. A transport boundary is not confirmed provider execution.
+`copilot-mcp --help` lists the commands that accept each feedback or preview
+flag. Unsupported combinations fail before workspace access or dispatch.
+`--summary` writes a human review and any available exact approval to stderr
+for selected plans, `mcp-validation-next` and `mcp-resume`. It can accompany
+`--compact` on the two hosting plans, but only a full plan supplies approval.
+`--progress` writes stage, wait and budget updates to stderr for server and
+hosting account switches, reconcile, discover, proof, qualification, resume,
+`mcp-validation-run` and `mcp-execution-run`. Only `mcp-resume` accepts both
+`--summary` and `--progress`. A transport boundary is not confirmed provider
+execution.
 
 Use **top-level** `reviewDigest`, `approvalToken` or `approvalDigest` from the
 selected plan; resume uses `next.approval`, not `next.phaseApproval`. The summary
