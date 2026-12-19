@@ -2,7 +2,34 @@ import test from 'node:test';
 
 import assert from 'node:assert/strict';
 
+import { main } from '../bin/copilot-mcp.js';
 import { withCliFeedback, configureCliFeedback, cliStage, cliInspectionStep, cliPlanSummary } from '../src/cli-feedback.js';
+import { commandFamilies } from '../src/help.js';
+
+test('CLI help and feedback validation agree before workspace access', async t => {
+  const stdout = [], stderr = [];
+  t.mock.method(process.stdout, 'write', value => { stdout.push(String(value)); return true; });
+  t.mock.method(process.stderr, 'write', value => { stderr.push(String(value)); return true; });
+  assert.equal(await main(['--help', '--json']), 0);
+  const { help } = JSON.parse(stdout.join(''));
+  const commands = Object.values(commandFamilies).flat();
+  for (const flag of ['--summary', '--progress', '--compact']) {
+    const line = help.split('\n').find(line => line.startsWith(`  ${flag}: `));
+    assert.ok(line, flag);
+    const advertised = line.split(': ')[1].split(', ');
+    for (const command of advertised) assert.ok(commands.includes(command), command);
+    for (const command of commands) {
+      stdout.length = stderr.length = 0;
+      // An invalid root stops even a supported command before it can read or write a project.
+      assert.equal(await main([command, flag, '--workspace-root', 'relative', '--json']), 1);
+      const result = JSON.parse(stdout.join(''));
+      assert.equal(result.code, 'CLI_ERROR');
+      const rejected = advertised.includes(command) ? '--workspace-root' : flag;
+      assert.ok(result.error.startsWith(`${rejected} `), `${command} ${flag}: ${result.error}`);
+      if (rejected === flag) assert.deepEqual(stderr, []);
+    }
+  }
+});
 
 test('unscanned review reports the bound acknowledgement only on stderr without modifying evidence', async t => {
   const stderr = [], stdout = [];
