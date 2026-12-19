@@ -1090,7 +1090,7 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For WIQD integration, start with [DIST1 in the offline queue](progress-tracker.md#offline-queue).
+For the Toolkit simplification review, start with [ORCH1 in the offline queue](progress-tracker.md#offline-queue).
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1349,9 +1349,11 @@ cover synthetic authoring and local packaging, not consumer execution.
 bounded execution and WIQD handoff from optional consumer drafts.
 [CLI1](cli-contract.md#output-and-approvals) aligns help and validation for
 `--summary`, `--progress` and `--compact` without changing approvals.
-Next, [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24)
-compares a pinned CLI artifact, a versioned channel and the manual workflow.
-Design only: no publication, installation automation or WIQD changes.
+[DIST1](wiqd-handoff.md#distribution-decision) keeps the manual workflow.
+Read-only comparison of handoff, project and ZIP is a candidate for H7, not
+an approved extension or release. Next, [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25)
+reviews the existing execution, validation, session and resume paths for
+one duplicated decision worth sharing. No refactor is required by default.
 
 Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
 time. No extension, live registration, package upload or proof replay is
