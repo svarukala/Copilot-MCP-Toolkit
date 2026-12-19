@@ -7,8 +7,24 @@ with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
 
-**Next:** [Distribution design #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24).
-Compare pinned distribution options with keeping the manual WIQD workflow.
+**Next:** [Orchestration review #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25).
+Identify one repeated decision worth sharing, or document why the existing
+approval and continuation boundaries should remain separate.
+
+## WIQD distribution decision (2026-12-19)
+
+[DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24):
+[keep the manual workflow](wiqd-handoff.md#distribution-decision). If H7
+justifies an adapter, first consider read-only handoff/project/ZIP comparison
+and a separately installed pinned CLI. No extension or distribution approved.
+
+At `0efdedc` on Windows x64, Node 24.19.0, an offline dry pack confirmed
+the CLI ships without its dependency tree or lockfile. Local CLI responses
+and seven in-memory variations distinguished compatible, incompatible and
+missing-capability cases. Ten focused offline checks passed. The [prior
+packed-consumer matrix](https://github.com/svarukala/Copilot-MCP-Toolkit/actions/runs/50523883988)
+tested the same shipped assets, not an installer or adapter. No WIQD changes,
+publication, registration or live qualification.
 
 ## CLI feedback and previews (2026-12-19)
 
@@ -2395,7 +2411,7 @@ before closing each issue. Order is a preference, not an approval or dependency.
 | 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | [Installed CLI, mapping, validation gaps and ZIP checked](#installed-wiqd-offline-review-2026-12-18). Live interoperability remains unverified. |
 | 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | [Guidance and offline checks aligned](#choosing-an-entry-point-2026-12-18). Source-only generation and bounded execution are alternatives. |
 | 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | [Help and validation aligned](#cli-feedback-and-previews-2026-12-19). Same accepted combinations, JSON errors and full-plan approval requirements. |
-| 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | Compare a pinned CLI artifact with an approved distribution channel and the manual alternative. Specify integrity, compatibility, ownership and rollback without publishing. |
+| 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | [Manual workflow retained](wiqd-handoff.md#distribution-decision). Pinned package and versioned channel compared; handshake, ownership and rollback proposed only. |
 | 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |
 
 H6 does not depend on the CLI cleanup or an extension.
@@ -2417,7 +2433,7 @@ offline result authorizes live qualification, upstream changes or distribution.
 | H4 | P1 | Document synthetic WIQD consumption with existing skills | WIQD workflow guidance + MCP docs | [Walkthrough](wiqd-walkthrough.md) and offline composition checked | Installed CLI and offline ZIP checked separately in #21; no real sign-in. |
 | H5 | P1 | Address Cowork-specific metadata/validation gaps upstream | WIQD | [Coverage limits reproduced](wiqd-handoff.md#what-the-local-checks-actually-cover); upstream work not authorized | Review zero-file coverage, tool-file shape and action network behavior with WIQD before proposing changes. |
 | H6 | P1 | Verify one MCP Toolkit -> WIQD -> Cowork journey | Explicitly authorized operator | Awaiting prerequisites and separate approval | H2 preparation, H3, H4 and blocking H5 gaps; agree fresh purpose, identity, resources, phases, call/cost bounds and cleanup. Report each layer separately. |
-| H7 | P2 | Decide whether a thin deterministic WIQD adapter/extension is justified | Joint | Deferred | Use H4/H6 evidence and DIST1 to choose guidance, an upstream fix or an optional external adapter. Require repeated friction and an owner; no duplicate infrastructure, auth or packaging engine. |
+| H7 | P2 | Decide whether a thin deterministic WIQD adapter/extension is justified | Joint | Deferred | Revisit the [DIST1 decision](wiqd-handoff.md#distribution-decision) after H6. Require repeated friction, a gap not addressed upstream and support owners; no duplicate infrastructure, auth or packaging engine. |
 | Q1 | P2 | Linux/offline packed portability run | MCP Toolkit | Complete for the packed-consumer test | Full fresh packed-consumer test passed on Linux Node 22.23.3 with offline installation and denied runtime networking/subprocesses; Windows counterpart also passed. Twelve focused Linux checks are separate prior evidence. Full Linux suite and live authentication are not claimed |
 | Q2 | P2 | Resolve provider invalid-key rejection uncertainty | Separate provider-specific investigation | Inconclusive | New justified purpose, exact approvals and cost bounds; never replay consumed checks |
 | R1 | Later | Archive the frozen Cowork repository | Repository owner | Deferred | Account for remaining consumer handoff needs and obtain explicit archive decision |

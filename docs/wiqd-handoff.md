@@ -6,7 +6,8 @@ existing descriptor and observed capture. This is not a WIQD input command,
 adapter or extension. The separate manual registration handoff targets the
 WIQD plugin lifecycle with explicit offline source validation. Consumer
 acceptance remains unverified. Follow the [synthetic WIQD walkthrough](wiqd-walkthrough.md)
-for a connector-only example using existing authoring commands.
+for a connector-only example using existing authoring commands. The
+[distribution decision](#distribution-decision) keeps that workflow for now.
 
 ## Installed WIQD compatibility
 
@@ -123,6 +124,137 @@ item; local success is not permission to perform the checks.
   manifest and ZIP. Record discovery, proof, registration/settings, uploaded
   package validation and attributed Cowork execution separately. Keep raw
   evidence private; a failed or uncertain dispatch remains consumed.
+
+## Distribution decision
+
+**2026-12-19, DIST1 [#24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24):
+keep the manual handoff.** No extension, installer or release channel is
+approved. If H7 justifies an adapter, start with a separately installed,
+integrity-pinned CLI for a small pilot. The Toolkit must still work alone.
+
+The [walkthrough (#22)](wiqd-walkthrough.md) composed the same connector twice
+without duplicating it. The [WIQD 1.4.0 checks (#21)](#what-the-local-checks-actually-cover)
+found that packaging accepted altered tools and a different nonblank auth
+reference. **Automate comparison before creation, if anything.** A read-only
+check of an existing handoff, project and ZIP need not launch the Toolkit.
+Compare the URL, package-relative member, complete `tools` array (including
+absent versus false hints) and the independently reviewed SSO reference.
+The reference is **not** the resource client ID or a field in the handoff.
+Report differences; never rewrite files or infer registration or readiness.
+Zero-file validation, tool-file shape and warnings before endpoint contact
+belong upstream in WIQD. WIQD and its operator retain registration, consent,
+connector composition, validation, packaging and publication.
+
+### How the CLI would reach an operator
+
+| Choice | Delivery and ownership | Trade-off |
+| --- | --- | --- |
+| Manual (now) | Operator [freezes a reviewed Toolkit candidate](validation-readiness.md#freeze-the-candidate) and separately runs WIQD. Transfer only the [private v1 JSON](consumer-handoff.md). | No distribution dependency. The operator must compare the original inputs with both outputs. |
+| Pinned package (pilot candidate) | Toolkit maintainers produce a reviewed `npm pack` tarball, locked consumer project and verified dependency cache. Operator explicitly installs offline into a new private, version-specific directory. | Reuses the packed test without publishing. Each update needs deliberate transfer and verification. |
+| Approved versioned channel (later) | A release owner would publish the same immutable kit to an approved artifact feed with restricted publishers, retention and revocation. An authorized installer fetches one exact release before offline use. | Easier fleet updates, but requires feed access, support and rollback ownership. No such channel is assumed; the dependency mirror is not one. |
+
+`package.json` sets `private: true`. A dry pack at `0efdedc` included the CLI and
+inventory, **not** `package-lock.json` or bundled dependencies. Follow the
+[packed-consumer test](../test/package.test.js): bind the local tarball in
+the consumer lock, retain exact dependency URLs, versions and integrities,
+seed only verified tarballs, then install from the locked project with
+`npm ci --offline --cache <private-cache> --ignore-scripts --omit=dev --no-audit --fund=false`.
+Compare installed assets and `toolkit.buildId` to the candidate.
+Run the isolated CLI checks
+with runtime networking and child processes denied. This tests packaging,
+not publisher identity or WIQD compatibility.
+
+For either future route, require an independently authenticated release record
+from the Toolkit maintainer: source commit and successful CI, package name and
+exact version, tarball SHA-512, consumer lock digest, expected **full** build
+ID, platform, Node/npm versions and CLI entry path. Verify before installing
+or executing; protect and recheck installed bytes and dependencies before use.
+`buildId` covers [inventoried assets](../src/machine-contract.js), not the
+dependency tree, publisher or Node executable. Never trust a self-reported
+digest as the initial trust decision.
+
+The CLI requires Node >=22; [offline CI](development.md) covers Windows and
+Linux on Node 22/24. A first adapter candidate would target **Windows x64,
+Node 24.19.0 and WIQD 1.4.0 with Core and Validate** only, matching the local
+rehearsal. This is not an adapter support claim. The adapter owner must
+qualify each exact pairing, including WIQD command options, separately.
+
+Stage updates side by side. Switch only after explicit review and offline
+qualification. Roll back by selecting the previous still-trusted kit, not
+by overwriting an install. A retained run stays bound to its original build,
+workspace and history. If unavailable or revoked, stop; never migrate grants,
+recompute old approvals or replay work. Rollback does not undo cloud effects.
+
+### Minimum handshake and failure behavior
+
+These are proposed adapter decisions, not new Toolkit commands or error codes.
+
+1. Use only the approved absolute Node and installed `bin/copilot-mcp.js`
+   paths, with an argument array, not a shell. Missing, untrusted or mismatched
+   files or runtime: **stop before launch**. No PATH search, checkout fallback,
+   `npx`, automatic install, update or substitution.
+2. Run `--version --json` and `capabilities --json` through that same pair.
+   Require exit 0, one bounded JSON object each, `contractVersion: 1`,
+   `toolkit.name: copilot-mcp-toolkit`, both versions equal to the pin and
+   `toolkit.buildId` equal to the release record. Check `toolkit.node` against
+   the actual runtime, `feedback.jsonStdout: true` and the absolute, existing,
+   non-symlink `workspaceRoot` policy. Use a separate private workspace.
+3. Require the requested commands in `commands` and their advertised family
+   where present. For Entra export require all three `mcp-consumer-handoff-*`
+   commands, `consumerHandoff.contractVersion: 1`, output `mcp-consumer-handoff`,
+   `entra` in `authentication`, and `networkCalls`, `executionReadiness` and
+   `proofReplayAuthorized` all false. Check `mcp-consumer-handoff-schema --json`
+   for input `properties.schemaVersion.const: 1`. Do not substitute an FCC draft.
+   Execution has no `execution.contractVersion` here: check the exact reviewed
+   build, command names and `mcp-execution-schema --json` input version 1,
+   **not** `validation.contractVersion`.
+
+The examples below use local `0.1.0` JSON at `0efdedc` with one field changed
+in memory per negative case. They illustrate the check after installation;
+they do not certify an artifact or dispatch an operation.
+
+| Input | Decision |
+| --- | --- |
+| Matching pin, capabilities and handoff input schema | Compatible: offer local plan review only. No write or execution authority. |
+| Toolkit version `0.2.0`, top-level contract 2, or different build ID at `0.1.0` | Incompatible: stop and identify the expected release. |
+| Missing bundle command, missing handoff family, `networkCalls: true`, or input schema 2 | Capability unavailable: disable the requested route and explain the missing guarantee. |
+
+For [operation results](cli-contract.md#output-and-approvals), parse only
+`--json` stdout. Keep summaries and progress on stderr; never log terminal
+challenges, approvals or raw results. Exit 0 means inspect the command's
+status and milestones (`authorized-not-executed` is not deployment). Exit 2
+means surface the actual pause, decline or block and stop. For exit 1 preserve
+the bounded `code` (e.g. `CLI_ERROR`), not a classification guessed from text.
+Unknown status, invalid or oversized output, timeout or lost process: stop.
+If an effect may have started, report unknown, preserve the journal and
+inspect status. Failed, inconclusive or unknown dispatches remain consumed.
+
+### What an adapter could delegate
+
+Prefer supported direct REST or an existing MCP endpoint. These five intents
+are not a new runner or a required sequence. A comparison-only adapter needs
+no deployment rights. For any write or external action, show the actual
+Toolkit plan and require its exact approval; never auto-approve from stdout.
+
+| Intent | Existing CLI path and limit |
+| --- | --- |
+| Plan | `mcp-container-apps-plan` for local source **or** `mcp-execution-plan` for fresh execution. Review full inputs, effects and limits. Compact previews cannot authorize writes. |
+| Create source | `mcp-container-apps-create` with the full source plan's exact `approvalToken` and new destination. Local only; not required for deployment. |
+| Deploy | For fresh Container Apps, `mcp-execution-start` records the exact execution `approvalToken`; `mcp-execution-run` uses that grant, generates from the recipe and can include discovery and one proof. Preserve private identity, owner gates, related histories, expiry and budgets. |
+| Verify | For an existing Entra reference, `mcp-session-plan` then `mcp-session` with exact `approvalDigest`, `--allow-network --interactive` and separate capture-bound proof approval in a real terminal. Never repeat the execution grant's proof. |
+| Status | `mcp-execution-status` for a run or `mcp-status` for a reference. No sign-in, retry or refresh. Only an explicitly selected clean, unexpired pause may continue the same grant in `mcp-execution-run`; hand interactive sign-in to the operator's real terminal. |
+
+When verification evidence already exists, do not call the endpoint again
+to prepare a handoff. Use `mcp-consumer-handoff-plan` and, only with its
+own exact `approvalToken`, `mcp-consumer-handoff-bundle` to a new private
+file. Recheck freshness; stale is historical only.
+
+**H7 remains deferred.** Reconsider only after [separate H6 qualification](#h6-gono-go-checklist)
+records the actual consumer outcome, repeated manual comparisons show the
+same costly error or omission, and WIQD guidance or an upstream fix would
+not address it. Require named Toolkit release and adapter support owners,
+an approved delivery path, compatibility and rollback evidence, and separate
+implementation approval. Otherwise keep the walkthrough.
 
 ## Historical design and contract reviews
 
