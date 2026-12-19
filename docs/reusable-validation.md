@@ -23,14 +23,31 @@ scan/smoke/push/create-only deployment; it never rebuilds or resumes the parent.
 
 ## Choose the entry point
 
-Use the existing commands in two stages rather than deploying another app when
-a sign-in window is missed. No new runner or skip-stage option is required.
+If the consumer supports a direct REST action for the operation and auth
+scheme, use it there without MCP. Check the actual version and tenant before
+relying on a preview feature. Otherwise reuse an existing MCP endpoint if
+its tools and access meet the need. Only create a server to fill a gap.
+
+Choose **one** row, not a sequence. A missed sign-in window is not a reason
+to deploy another app.
 
 | Goal | Entry point | What it does not do |
 | --- | --- | --- |
-| Build and deploy a new SDK app | Reviewed `mcp-execution-plan/start`, then `mcp-execution-run` **without** `--interactive` | Does not open a runtime sign-in window while the owner is away |
-| Finish a cleanly paused run when ready | Same `mcp-execution-run --interactive --progress` and same run directory | Does not rebuild completed hosting stages or request another phase approval |
+| Continue an unexpired execution cleanly paused before sign-in | Check `mcp-execution-status`, then `mcp-execution-run --interactive --progress` in the same run directory | Does not rebuild completed stages or retry failed or unknown work |
 | Validate an already deployed Entra endpoint independently | `mcp-session-plan`, then separately approved `mcp-session` on its existing reference | Does not create resources, rebuild, repair the old run or reuse a persisted MCP token |
+| Review or save [direct Container Apps source](container-apps-recipe.md) only | `mcp-container-apps-schema/plan`, then `mcp-container-apps-create` only for an approved local write | Does not build, deploy or authorize execution |
+| Build and deploy a new Container Apps server with one bounded proof | `mcp-execution-schema/plan`, exact approval at `mcp-execution-start`, then `mcp-execution-run` | Does not deploy a previously saved or edited source tree |
+
+For a fresh Container Apps execution, `scenarioFile` selects the v2 scenario and its
+`definitionFile` points to the **recipe JSON**, not a source directory.
+The runner generates its own source. Skip `mcp-container-apps-create`.
+The stages below show how to pause that execution before runtime sign-in.
+
+For WIQD, export [private handoff JSON](consumer-handoff.md) from a matching
+descriptor and observed capture with `mcp-consumer-handoff-schema/plan/bundle`.
+This is separate from optional [FCC or plugin drafts](consumer-onboarding.md).
+WIQD owns the consumer project, packaging and publication. No export
+authorizes a new discovery or proof.
 
 ### Stage 1: deploy, then stop before runtime sign-in
 
