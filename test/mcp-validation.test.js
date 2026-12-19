@@ -304,6 +304,8 @@ for (const mode of ['structural-failure', 'tool-error', 'unknown']) {
       unknown: mode === 'unknown', toolError: mode === 'tool-error' });
     const { report } = await c.execute(fixture);
     assert.equal(report.status, 'blocked');
+    assert.equal(report.lastStep.status, mode === 'unknown' ? 'unknown' : 'failed');
+    assert.equal(report.protocol.status, mode === 'unknown' ? 'unknown' : 'failed-historical');
     assert.equal((await nextValidation(c.active)).approvalToken, null);
     await c.record();
     assert.equal((await validationStatus(c.active)).status, 'blocked');

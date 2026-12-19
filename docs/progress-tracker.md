@@ -7,9 +7,35 @@ with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
 
-**Next:** [Orchestration review #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25).
-Identify one repeated decision worth sharing, or document why the existing
-approval and continuation boundaries should remain separate.
+**Offline queue complete.** Review the [H6 prerequisites](wiqd-handoff.md#h6-gono-go-checklist)
+with WIQD before seeking separate approval for a new live scenario. H7 remains deferred.
+
+## Orchestration review (2026-12-19)
+
+[ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25):
+keep the [existing runners](reusable-validation.md#choose-the-entry-point).
+They answer different questions about what the operator authorized.
+
+| Component | Responsibility and boundary |
+| --- | --- |
+| `mcp-validation.js` (v1) | Check an existing Container Apps deployment's source and reference, record owner checkpoints and report matched receipts. No generation. Each next operation needs its own approval. |
+| `mcp-validation-journey.js` (v2/v3) | Plan generation and subsequent phases, check prerequisites, record checkpoints, dispatch the approved child operation and match evidence to the run. Starting the journal alone grants no later phase. |
+| `mcp-execution.js` | Drive the v2 journey under one bounded grant. Check the child journal and reserve budgets before dispatch. A clean sign-in pause can resume under the same unexpired grant; a sent proof cannot be replayed. |
+| `mcp-interactive-session.js` and `mcp-execution-session.js` | Keep sign-in in memory. Interactive discovery requires a separate terminal decision for proof. Bounded execution instead rechecks the exact proof against its preapproved selection for a single use. |
+| `mcp-resume.js` | Inspect project history, freshness and remaining time locally. Bind one continuation to the current phase plan and history, not a new grant or renewed capture. |
+
+Both validators and the CLI now share one decision at seven call sites:
+`proofPassed` requires protocol success and, if present, a passing backend
+assertion. Callers still distinguish declined, unknown and failed outcomes.
+Protocol-only evidence stays separate from assertion and consumer results.
+
+All 33 focused synthetic checks passed on Windows, Node 24.19.0, both before
+and after extraction. They covered fresh execution, sign-in pause and resume,
+expired or changed approvals, and failed assertions, tool errors and unknown
+dispatches with no second call. Against `20de94d`, the synthetic existing-MCP
+creation and execution start plans differed only by build ID and derived token.
+Each build reproduced the other's token given that build's exact plan body.
+No run format, budget, CLI surface or WIQD change. No live operations.
 
 ## WIQD distribution decision (2026-12-19)
 
@@ -2412,7 +2438,7 @@ before closing each issue. Order is a preference, not an approval or dependency.
 | 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | [Guidance and offline checks aligned](#choosing-an-entry-point-2026-12-18). Source-only generation and bounded execution are alternatives. |
 | 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | [Help and validation aligned](#cli-feedback-and-previews-2026-12-19). Same accepted combinations, JSON errors and full-plan approval requirements. |
 | 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | [Manual workflow retained](wiqd-handoff.md#distribution-decision). Pinned package and versioned channel compared; handshake, ownership and rollback proposed only. |
-| 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |
+| 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | [Shared the proof verdict](#orchestration-review-2026-12-19). Kept separate approval, pause/resume and no-replay decisions. |
 
 H6 does not depend on the CLI cleanup or an extension.
 Keep native APIM annotations [#7](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/7)

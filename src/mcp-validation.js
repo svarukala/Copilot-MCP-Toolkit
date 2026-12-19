@@ -13,7 +13,7 @@ import { readMcpServerProject } from './mcp-lifecycle.js';
 import { readMcpStatus } from './mcp-status.js';
 import { readMcpDiagnosis } from './mcp-diagnosis.js';
 import { readOperatorHandover } from './mcp-operator.js';
-import { checkedResultAssertion } from './mcp-result-assertion.js';
+import { checkedResultAssertion, proofPassed } from './mcp-result-assertion.js';
 import { assertMcpProofHistory } from './mcp-proof-history.js';
 import { planMcpProjectDiscovery, planMcpProjectProof, runMcpProjectProof,
   validateGeneratedProofArguments } from './mcp-discovery-project.js';
@@ -263,8 +263,7 @@ async function inspect(run, workspaceRoot) {
       }
     }
     protocol = matching.length === 1
-      ? { status: matching[0].receipt.status === 'protocol-success'
-          && (!matching[0].receipt.backendAssertion || matching[0].receipt.backendAssertion.status === 'passed') ? 'passed-historical' : 'failed-historical',
+      ? { status: proofPassed(matching[0].receipt.status, matching[0].receipt.backendAssertion) ? 'passed-historical' : 'failed-historical',
         provenance: 'retained-protocol-evidence-not-live-health', receiptDigest: matching[0].receipt.receiptDigest }
       : { status: 'consumed-other-proof', provenance: 'retained-proof-history' };
   }
@@ -438,7 +437,7 @@ export const runValidation = (options, dependencies = {}) => scoped(options, asy
           allowNetwork: true, signal: options.signal, onDeviceCode: options.onDeviceCode, approveProof: options.approveProof },
         dependencies.sessionDependencies);
         status = result.status === 'discovered-proof-declined' ? 'declined'
-          : result.status === 'protocol-success' && (!result.backendAssertion || result.backendAssertion.status === 'passed') ? 'passed'
+          : proofPassed(result.status, result.backendAssertion) ? 'passed'
             : result.status === 'unknown' ? 'unknown' : 'failed';
         artifact = result.proofFile ?? result.captureFile;
       } else {
@@ -447,9 +446,8 @@ export const runValidation = (options, dependencies = {}) => scoped(options, asy
             approval: plan.childPlan, allowNetwork: true, signal: options.signal, onDeviceCode: options.onDeviceCode }, true)
           : runMcpProjectProof(run.input.referenceProject, { selection: plan.selection,
             approval: plan.childPlan, allowNetwork: true, signal: options.signal, onDeviceCode: options.onDeviceCode }));
-        status = result.result.status === 'protocol-success'
-          && (!result.result.backendAssertion || result.result.backendAssertion.status === 'passed') ? 'passed'
-            : result.result.status === 'unknown' ? 'unknown' : 'failed';
+        status = proofPassed(result.result.status, result.result.backendAssertion) ? 'passed'
+          : result.result.status === 'unknown' ? 'unknown' : 'failed';
         artifact = result.resultFile;
       }
     } catch {
