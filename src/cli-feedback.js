@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { secretIssues } from './validation.js';
-import { consumerExports } from './help.js';
+import { feedbackCommands } from './help.js';
 
 const context = new AsyncLocalStorage();
 function backendSummary(backend) {
@@ -13,12 +13,6 @@ function backendSummary(backend) {
   if (backend.auth !== 'api-key' || !key) return 'Backend: unknown authentication; stop and review the full plan.\n';
   return `Backend: API key in ${key.headerName ? 'header' : 'query'} ${safe(key.headerName ?? key.queryParameterName)}; shared entitlement, not per-user access\nKey Vault: ${safe(key.keyVaultResourceId)}\nSecret reference: ${safe(key.secretIdentifier)}\nSecret identity: ${safe(key.identityResourceId)}; tenant: ${safe(key.tenantId)}\nNo secret resolution or role grants; unresolved credentials prevent startup. Review platform diagnostics and rotation separately.\n`;
 }
-const commands = ['mcp-account-switch', 'mcp-host-account-switch', 'mcp-reconcile', 'mcp-discover', 'mcp-proof', 'mcp-qualification', 'mcp-resume', 'mcp-validation-run', 'mcp-execution-run'];
-const plans = ['mcp-account-plan', 'mcp-reconcile-plan', 'mcp-discovery-plan', 'mcp-proof-plan', 'mcp-qualification-plan', 'mcp-resume',
-  'mcp-export-plan', 'mcp-restore-plan', 'mcp-server-plan', 'mcp-fcc-plan', 'mcp-auth-registration-plan', 'mcp-auth-execution-plan', 'mcp-auth-wiqd-plan', 'mcp-container-apps-plan',
-  'mcp-recipe-release-plan', 'mcp-recipe-reference-plan', 'mcp-hosting-plan', 'mcp-handover-plan',
-  'mcp-bootstrap-plan', 'mcp-operator-plan', 'mcp-recipe-review-plan', 'mcp-host-plan', 'mcp-host-account-plan', 'mcp-session-plan',
-  'mcp-validation-plan', 'mcp-validation-next', 'mcp-execution-plan', 'mcp-verified-image-plan', 'mcp-build-recovery-plan', 'mcp-recovered-image-plan'];
 const stages = {
   review: ['working', 'Checking local inputs, history and approval'],
   'azure-login': ['external-wait', 'Azure login starting; waiting for a sign-in challenge'],
@@ -78,15 +72,16 @@ function emit(state, message, force = false) {
     + `${state.deadline ? `; stage remaining ${remaining(state.deadline)}s` : ''}`;
   writeFeedback(state, `[progress ${Math.floor((now - state.started) / 1000)}s${bounds}] ${message}\n`);
 }
-export function configureCliFeedback(command, { progress, summary }) {
-  if (progress !== undefined && !commands.includes(command)) throw new Error('--progress is supported only for standalone account-switch, reconcile, discover, proof and qualification.');
-  if (summary !== undefined && !plans.includes(command) && !consumerExports.get(command)?.flags.includes('summary')) {
-    throw new Error('--summary is supported only for designated plans, validation next and resume.');
+export function configureCliFeedback(command, options) {
+  for (const [flag, commands] of Object.entries(feedbackCommands)) {
+    if (options[flag] !== undefined && !commands.includes(command)) {
+      throw new Error(`--${flag} is not supported for this command. See copilot-mcp --help for supported commands.`);
+    }
   }
   const state = context.getStore();
   if (!state) return;
-  state.progress = progress === true;
-  state.summary = summary === true;
+  state.progress = options.progress === true;
+  state.summary = options.summary === true;
   state.command = command;
   if (state.progress) {
     cliStage('review');

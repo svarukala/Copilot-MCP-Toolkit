@@ -1,5 +1,5 @@
 import { toolSchemaIssues } from './mcp-tools.js';
-import { commandFamilies } from './help.js';
+import { commandFamilies, feedbackCommands } from './help.js';
 export const wiqdGuidanceVersion = '1.4.0';
 export function standaloneCapabilities() { return {
 toolAnnotations: {
@@ -108,7 +108,7 @@ recipeArtifacts: {
     },
 hostingRecipes: {
       commands: ['mcp-hosting-schema', 'mcp-hosting-plan', 'mcp-hosting-create'],
-      compactPlan: { flag: '--compact', commands: ['mcp-hosting-plan', 'mcp-container-apps-plan'],
+      compactPlan: { flag: '--compact', commands: [...feedbackCommands.compact],
         artifactHashes: 'sha256', fullPlanRequiredForApproval: true },
       recipes: ['container-apps-direct-v1', 'container-apps-apim-v1', 'app-service-container-v1', 'functions-sdk-v1'],
       functions: 'public-preview-linux-flex-consumption-stateless-custom-handler',
