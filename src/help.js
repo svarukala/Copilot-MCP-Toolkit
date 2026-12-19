@@ -57,32 +57,41 @@ No command / init: terminal menu for new setup, saved progress, configuration re
 New: APIM or existing-server questions; Container Apps, App Service and Functions use a recipe JSON file.
 Saving setup/source files needs confirmation. Functions is a preview profile.
 Saved progress: APIM/reference projects, hosting source, execution runs or validation runs.
-Configuration review can plan hosting, end-to-end tests and Container Apps infrastructure.
+Configuration review can plan hosting, fresh bounded execution and Container Apps infrastructure.
 No automatic login, build, deployment, discovery or tool calls from the menu.
 schema: complete bounded MCP input schema. capabilities: supported contracts/build.
 Container Apps uses its separate mcp-container-apps-schema, not the APIM schema.
 
 Recommended path:
-  Supported OpenAPI 3.0.x JSON / bounded REST -> selected fixed GETs -> direct ACA.
-  Entra for MCP callers; anonymous or Key Vault API-key REST backend.
-  Review/save source: mcp-container-apps-schema/plan/create.
-  Review exact identity, prerequisites, costs and one proof: mcp-execution-schema/plan.
-  Separately approve mcp-execution-start/run; generation grants no execution.
-  After discovery/proof: mcp-onboard or mcp-consumer-schema/plan/bundle for a local draft.
-  Scanning stays off by default; unscanned risk needs explicit review.
+  1. Direct REST action: skip MCP if the consumer supports the operation and auth.
+     Check version and tenant support; preview features may be unavailable.
+  2. Existing MCP endpoint: reuse it if the tools and access fit. No rebuild.
+  3. New server only if needed: direct Azure Container Apps (ACA) for reviewed
+     fixed-path, read-only GETs from supported OpenAPI 3.0.x JSON.
+     Entra for MCP callers; anonymous or Key Vault API-key REST backend.
+  For a new ACA server, choose one:
+    - Source only: mcp-container-apps-schema/plan/create. No build or deployment.
+    - Fresh bounded execution: mcp-execution-schema/plan. The runner generates
+      its own source from the recipe; it does not deploy a saved or edited tree.
+      Review identity, prerequisites, downloads, costs, limits and one proof.
+      mcp-execution-start records exact approval; mcp-execution-run uses it.
+      Scanning stays off by default; unscanned risk needs explicit acknowledgement.
+  WIQD: mcp-consumer-handoff-schema/plan/bundle exports private JSON from a
+  matching descriptor and observed capture. No FCC or plugin starter required.
+  WIQD owns the consumer project, packaging and publication.
   Registration/settings/consent/package/consumer acceptance remain separate gates.
-  No automatic FCC submission, WIQD publication or consumer-readiness claim.
-  See README Recommended path and docs/container-apps-recipe.md.
+  See README Recommended path, docs/container-apps-recipe.md and docs/consumer-handoff.md.
 Advanced: recovery, evidence restoration, diagnostics and APIM gateway variants.
 Pilots: ACA OAuth/OBO backends. Design-only: Basic/username-password backends.
 
 Choose your next task (commands below still require their own inputs/reviews):
   Deploy supported APIM projects: mcp-resume -> mcp-provision-plan/provision.
-  Plan a fresh supported journey: mcp-execution-schema/plan; see docs/reusable-validation.md.
+  Cleanly paused, unexpired execution: mcp-execution-status, then mcp-execution-run
+    on the same run directory. See docs/reusable-validation.md#choose-the-entry-point.
   Validate step by step: mcp-validation-schema/plan/start/next.
   Validate an existing Entra endpoint: mcp-session-plan/session; no rebuild implied.
   Export hosting HTML handover: mcp-handover-schema/plan/bundle; see docs/deployment-handover.md.
-  Choose FCC / plugin / None: mcp-onboard-schema, then mcp-onboard (real terminal).
+  Optional FCC / plugin / None: mcp-onboard-schema, then mcp-onboard (real terminal).
   Export consumer HTML/plugin starter: mcp-consumer-schema/plan/bundle.
   See docs/consumer-onboarding.md; no automatic FCC submission or WIQD publication.
 App Service/Functions deployment and ACA OAuth/OBO pilot hosting remain manual.

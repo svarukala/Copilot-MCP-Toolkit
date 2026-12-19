@@ -60,7 +60,9 @@ export async function guidedArguments(p, options = {}) {
   }
   p.output.write(WELCOME);
   p.output.write('Local setup and review only. Never enter passwords, tokens or API keys. Saving files needs your confirmation; sign-in, deployment and tool calls need separate approvals.\n');
-  p.output.write('Choose Azure API Management (APIM), an existing MCP server, Container Apps, App Service or Functions. Hosting source projects need a prepared recipe JSON file. No cloud changes run from this menu.\n');
+  p.output.write('If a supported direct REST action fits, skip MCP. Otherwise reuse a suitable existing MCP endpoint before creating a server.\n');
+  p.output.write('New setup: Azure API Management (APIM), an existing MCP server, or local source for Container Apps, App Service or Functions from a prepared recipe JSON file.\n');
+  p.output.write('For fresh bounded execution, choose configuration review instead. The runner generates its own source from the recipe. No cloud changes run from this menu.\n');
   p.output.write('For deployment, validation, HTML handover or FCC/plugin onboarding, choose Show all CLI commands for the task-to-command guide. These are separate reviewed workflows, not automatic setup steps.\n');
   let action = await p.choose('How would you like to start?', [
     { value: 'new', label: 'Start a new MCP setup' },
@@ -81,7 +83,7 @@ export async function guidedArguments(p, options = {}) {
     action = await p.choose('What would you like to review?', [
       { value: 'generate', label: 'APIM or existing-server configuration (including experimental proxy profiles)' },
       { value: 'hosting', label: 'Container Apps, App Service or Functions recipe' },
-      { value: 'execution', label: 'End-to-end test configuration (plan only; do not start)' },
+      { value: 'execution', label: 'Fresh bounded execution configuration (plan only; do not start)' },
       { value: 'bootstrap', label: 'Container Apps infrastructure choices (plan only)' },
       { value: 'resources', label: 'Choose new or existing Azure resources for APIM' },
       { value: 'exit', label: 'Exit without changes' },

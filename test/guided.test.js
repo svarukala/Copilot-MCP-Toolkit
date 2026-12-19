@@ -21,6 +21,8 @@ test('guided review welcomes the user once before its safety notice and menu', a
       assert.equal(output.split('Welcome to Copilot MCP Toolkit').length - 1, 1);
       assert.match(output, /REST APIs -> MCP tools -> Copilot/);
       assert.match(output, /Local setup and review only\. Never enter passwords, tokens or API keys/);
+      assert.match(output, /direct REST action.*skip MCP.*existing MCP endpoint/i);
+      assert.match(output, /bounded execution.*configuration review.*generates its own source/i);
       assert.match(output, /Container Apps, App Service or Functions/);
       assert.match(output, /prepared recipe JSON file/);
       assert.match(output, /deployment, validation, HTML handover or FCC\/plugin onboarding/);
@@ -54,7 +56,13 @@ test('CLI welcome never appears in noninteractive, help, version or JSON output'
     assert.doesNotMatch(result.stdout + result.stderr, /Welcome to Copilot MCP Toolkit|REST APIs -> MCP tools/);
     if (args[0] === '--help' && !args.includes('--json')) {
       assert.match(result.stdout, /Choose your next task/);
-      assert.match(result.stdout, /Recommended path:/);
+      const recommendation = result.stdout.match(/Recommended path:(.*?)Choose your next task/s)?.[1].replace(/\s+/g, ' ');
+      assert.ok(recommendation, 'Show routing before the command list');
+      assert.match(recommendation, /direct REST action.*skip MCP.*preview.*existing MCP endpoint.*new server/i);
+      assert.match(recommendation, /choose one.*source only.*mcp-container-apps-.*bounded execution.*mcp-execution-/i);
+      assert.match(recommendation, /generates its own source.*does not deploy a saved or edited tree/);
+      assert.match(recommendation, /WIQD.*mcp-consumer-handoff-schema\/plan\/bundle.*No FCC or plugin starter required/);
+      assert.match(result.stdout, /paused, unexpired execution: mcp-execution-status, then mcp-execution-run/);
       assert.match(result.stdout, /Entra for MCP callers; anonymous or Key Vault API-key REST backend/);
       assert.match(result.stdout, /Scanning stays off by default/);
       assert.match(result.stdout, /consumer acceptance remain separate gates/);
@@ -143,7 +151,9 @@ test('advanced hosting, execution and infrastructure choices return plans only',
       output: { write() {} },
       choose: async (label, items) => {
         const value = choices.shift();
-        assert.ok(items.some(item => item.value === value));
+        const choice = items.find(item => item.value === value);
+        assert.ok(choice);
+        if (value === 'execution') assert.match(choice.label, /bounded execution.*plan only/i);
         return value;
       },
       ask: async label => {

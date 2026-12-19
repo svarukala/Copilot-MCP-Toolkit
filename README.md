@@ -52,29 +52,43 @@ Microsoft 365 Copilot.**
 
 ## Recommended path
 
-Start with **selected, bounded REST GET operations -> direct Azure Container
-Apps MCP service -> one reviewed proof -> local FCC/plugin draft**.
+**Do you need a new MCP server?**
 
-1. Prepare a supported OpenAPI 3.0.x JSON document (or bounded REST definition)
-   and select fixed GET operations. Use [the direct ACA recipe](docs/container-apps-recipe.md)
-   and `mcp-container-apps-schema/plan/create` to review and save source.
-2. Keep **Entra authentication for MCP callers** separate from the REST backend:
-   start with an anonymous backend or a **Key Vault API-key reference**.
-   Existing Azure resources, Entra applications, consent and least-privilege
-   identity permissions are prerequisites, not automatically created by this path.
-3. Review the [bounded execution plan](docs/reusable-validation.md#choose-the-entry-point)
-   using `mcp-execution-schema/plan`. Approve the exact identity, resources,
-   downloads, costs and one proof before `mcp-execution-start/run`.
-   Scanning stays off by default; review the [unscanned policy](#optional-image-scanning).
-   Generation alone authorizes none of these effects.
-4. After authenticated discovery and the bounded proof, use `mcp-onboard` or
-   `mcp-consumer-schema/plan/bundle` for a **private FCC/plugin draft**.
-   Registration settings, consent, package validation and actual consumer
-   acceptance remain separate gates. No WIQD publication is performed.
+1. **Direct REST action:** if your consumer supports the operation and its
+   authentication directly, configure it there. Skip this toolkit. Check your
+   version and tenant first; preview features may not be available.
+2. **Existing MCP endpoint:** reuse it if it exposes the right tools and
+   supports the required access. For an independent check of an existing Entra
+   reference, use [a reviewed session](docs/reusable-validation.md#choose-the-entry-point),
+   not a rebuild. If you already have a cleanly paused, unexpired execution,
+   check `mcp-execution-status` and continue that same run instead.
+3. **New MCP server:** if neither fits and you need MCP tools, start with
+   [direct Azure Container Apps (ACA)](docs/container-apps-recipe.md) for
+   reviewed, read-only, fixed-path GETs from OpenAPI 3.0.x JSON. Use Entra for
+   MCP callers and an anonymous or Key Vault API-key backend.
 
-This is the recommended supported toolkit path, not production certification
-or demonstrated Microsoft 365/Cowork compatibility. It does not expose arbitrary
-OpenAPI operations. Recovery, evidence restoration, diagnostics and APIM gateway
+For a new ACA server, **choose one starting point**:
+
+| Goal | Start here |
+| --- | --- |
+| Review or save local source only | Use `mcp-container-apps-schema` and `mcp-container-apps-plan`. Stop at the plan or approve `mcp-container-apps-create` to save files. No build or deployment. |
+| Build, deploy and test a new app | Start with `mcp-execution-schema` and `mcp-execution-plan`. The [bounded execution runner](docs/reusable-validation.md#choose-the-entry-point) generates its own source from the recipe. It does **not** deploy a previously saved or edited source tree. |
+
+For execution, review the existing Azure resources, identity, Entra apps,
+permissions, consent, downloads, costs, limits and one proof. [Scanning](#optional-image-scanning)
+defaults to off and requires explicit risk acknowledgement when off.
+`mcp-execution-start` records your exact approval; `mcp-execution-run` uses it.
+Saving source never authorizes execution.
+
+**Using WIQD?** With a matching descriptor and observed tool capture, use
+`mcp-consumer-handoff-schema/plan/bundle` for a [private JSON handoff](docs/consumer-handoff.md).
+WIQD owns the consumer project, packaging and publication. No FCC or plugin
+starter is required. For those optional drafts instead, see
+[consumer onboarding](docs/consumer-onboarding.md) (`mcp-onboard` or
+`mcp-consumer-schema/plan/bundle`). Neither path proves registration, consent,
+package acceptance or successful use in Copilot.
+
+Recovery, evidence restoration, diagnostics and APIM gateway
 variants are **advanced** alternatives; ACA OAuth/OBO backends are **pilots**,
 Basic/username-password support is **design-only**, and App Service/Functions
 deployment and FCC submission remain **manual**. Existing commands remain available.
@@ -254,7 +268,7 @@ node .\bin\copilot-mcp.js
 | --- | --- |
 | Start a new MCP setup | Set up APIM, connect to an existing MCP server, or generate Container Apps, App Service or Functions source from a recipe file. |
 | Review an existing setup or test run | Choose an APIM/reference project, hosting source project, end-to-end execution run or step-by-step validation run. Nothing continues automatically. |
-| Review a configuration file (advanced) | Review APIM/reference inputs, hosting recipes, end-to-end test plans or Container Apps infrastructure choices; select APIM resources. |
+| Review a configuration file (advanced) | Plan a fresh bounded execution without saving source first, review APIM/reference inputs, hosting recipes or Container Apps infrastructure choices, or select APIM resources. |
 | Show all CLI commands (deploy, validate, HTML, FCC/plugin) | Start with the task-to-command guide, then find the separate commands for sign-in and other operations. |
 | Exit | Leave without making changes. |
 
@@ -310,8 +324,7 @@ Documentation discovery does not probe the API or authorize live operations.
 
 ### 5. Review the next step
 
-After files are saved, the toolkit shows a Resume report. For an APIM setup,
-the overall journey is:
+If you saved an APIM setup, use its Resume report to follow these stages:
 
 | Stage | What happens |
 | --- | --- |
@@ -327,13 +340,14 @@ is unclear, inspect the retained state instead of repeating it blindly.
 **A successful deployment or tool listing is not proof that Cowork or another
 consumer can use the endpoint.**
 
-Use these separate entry points after setup; they are not automatic start-menu
-actions and each retains its own prerequisites and approvals:
+Choose the entry point that matches your goal. These are not sequential steps
+or automatic menu actions. Each has its own prerequisites and approvals:
 
 | Next task | CLI entry point | Guide |
 | --- | --- | --- |
 | Deploy a supported APIM project | `mcp-resume`, then `mcp-provision-plan` / `mcp-provision` | [CLI contract](docs/cli-contract.md) |
-| Plan a supported fresh execution journey | `mcp-execution-schema` / `mcp-execution-plan` | [Runner choices and limits](docs/reusable-validation.md#choose-the-entry-point) |
+| Plan a fresh execution without generating source first | `mcp-execution-schema` / `mcp-execution-plan` | [Runner choices and limits](docs/reusable-validation.md#choose-the-entry-point) |
+| Continue a cleanly paused, unexpired execution | `mcp-execution-status`, then `mcp-execution-run` on the same run directory | [Resume before sign-in](docs/reusable-validation.md#choose-the-entry-point) |
 | Validate step by step | `mcp-validation-schema` / `mcp-validation-plan` / `mcp-validation-start` / `mcp-validation-next` | [Reusable validation](docs/reusable-validation.md) |
 | Validate an existing Entra endpoint without rebuilding | `mcp-session-plan` / `mcp-session` | [Existing-endpoint workflow](docs/reusable-validation.md#choose-the-entry-point) |
 | Export private hosting HTML and architecture files | `mcp-handover-schema` / `mcp-handover-plan` / `mcp-handover-bundle` | [Deployment handover](docs/deployment-handover.md) |

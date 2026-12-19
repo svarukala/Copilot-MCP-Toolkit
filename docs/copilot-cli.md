@@ -67,6 +67,8 @@ arbitrary operations or new backend authentication. Copy the entire skill direct
 ## Interactive New / Resume setup
 
 For a human-operated terminal, run `node .\bin\copilot-mcp.js` or append `init`.
+First check whether the consumer can use a direct REST action or an existing
+MCP endpoint. See the [recommended path](../README.md#recommended-path).
 No pre-authored toolkit configuration is required for the APIM or existing-server
 choices under **New**. Hosting source choices require a prepared private recipe
 JSON file.
@@ -79,10 +81,15 @@ JSON file.
 5. Exit without changes
 ```
 
-The help choice opens a task-to-command guide for deployment, fresh execution,
-step-by-step validation, existing-endpoint sessions, hosting HTML handover and
-FCC/plugin onboarding. These remain separate reviewed commands, not automatic
-menu actions. See the [README next-step table](../README.md#5-review-the-next-step).
+For Container Apps, choose **New** to review or save local source **or**
+**Review a configuration file** to plan a [fresh bounded execution](reusable-validation.md#choose-the-entry-point).
+Execution generates its own source from the recipe, not from a saved or edited
+project. Choose **Review an existing setup or test run** to inspect a paused
+run instead. The menu never starts or resumes execution.
+
+The help choice lists separate tasks, including existing-endpoint sessions,
+the [private JSON handoff](consumer-handoff.md) for WIQD and optional FCC/plugin
+onboarding. See the [README next-step table](../README.md#5-review-the-next-step).
 
 The new-setup menu lists all supported hosting families:
 

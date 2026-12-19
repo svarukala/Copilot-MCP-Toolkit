@@ -9,8 +9,11 @@ not the user's current directory or an unrelated checkout.
 ## 1. Establish intent and the boundary
 
 Reuse supplied answers. Ask one short question at a time only for missing
-information: what the user wants to ask/do, the documentation or local OpenAPI
-location, hosting preference if any, and the existing private workspace.
+information: what the user wants to ask/do, the intended consumer and the
+documentation or local OpenAPI location. Check whether a supported direct
+REST action or an existing MCP endpoint already meets the operation and auth
+requirements. Verify preview availability rather than assuming it. Only ask
+for hosting preferences and a private workspace when needed for toolkit work.
 Do not require Azure IDs before establishing that the use case is supported.
 Start Copilot in that private workspace; identify the explicit toolkit engine.
 Do not install or replace a skill, dependency or tool as part of discovery.
@@ -143,8 +146,10 @@ write confirmation unless those exact writes were already authorized. Preserve
 existing files and stop on conflicts. Use the explicit noninteractive toolkit
 plan commands, not the numbered wizard. Missing required values may be collected
 before writing; do not emit a success-shaped runnable draft with unknown IDs.
-Present the resulting exact plan and obtain separate generation approval before
-the corresponding create/bundle command. A changed plan needs a new review.
+For source only, present the exact plan and obtain separate generation approval
+before the corresponding create/bundle command. For fresh bounded execution,
+prepare `mcp-execution-plan` instead: execution generates its own source from
+the recipe, not an edited project. A changed plan needs a new review.
 
 Remain within the requested stopping point. No dependency installation, image
 build, sign-in, cloud/resource inspection, secret access, deployment or provider

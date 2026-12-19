@@ -7,8 +7,20 @@ with concrete commits/checks as work lands. "Implemented/offline verified" does
 not mean deployed, authenticated, provider-compatible or verified in Cowork.
 Historical observations are not fresh approvals or independent-runtime evidence.
 
-**Next:** [Simplify the recommended path #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20).
-Distinguish source-only generation from a fresh bounded execution.
+**Next:** [CLI feedback and preview flags #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23).
+Compare help with the accepted flag combinations without broadening approvals.
+
+## Choosing an entry point (2026-12-18)
+
+[UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20)
+aligns the [recommended path](../README.md#recommended-path), terminal help,
+skill and [runner guide](reusable-validation.md#choose-the-entry-point).
+Use a supported REST action or existing endpoint before creating a server.
+Fresh Container Apps execution generates its own source; local generation
+is optional. WIQD can use the private JSON for manual mapping without an
+FCC or plugin starter. No new command, execution behavior or approval change.
+All 23 focused guided CLI and skill checks and the separate packed-consumer
+test passed offline on Windows, Node 24.19.0. No live operations.
 
 ## Installed WIQD offline review (2026-12-18)
 
@@ -2366,7 +2378,7 @@ before closing each issue. Order is a preference, not an approval or dependency.
 | --- | --- | --- |
 | 1 | [H4 #22](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/22) - synthetic connector walkthrough | [Documented and checked at the connector-writer boundary](#synthetic-wiqd-handoff-2026-12-18). |
 | 2 | [H2/H5 #21](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/21) - offline compatibility | [Installed CLI, mapping, validation gaps and ZIP checked](#installed-wiqd-offline-review-2026-12-18). Live interoperability remains unverified. |
-| 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | Align README, help and skill guidance: direct REST or existing MCP first; for a new server, source-only and bounded execution are alternatives. WIQD does not require an FCC draft. |
+| 3 | [UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20) - simplify the recommended path | [Guidance and offline checks aligned](#choosing-an-entry-point-2026-12-18). Source-only generation and bounded execution are alternatives. |
 | 4 | [CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23) - command consistency | Check advertised and accepted feedback/preview flags together. Retain machine-readable errors and full approval requirements. |
 | 5 | [DIST1 #24](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/24) - distribution decision | Compare a pinned CLI artifact with an approved distribution channel and the manual alternative. Specify integrity, compatibility, ownership and rollback without publishing. |
 | 6 | [ORCH1 #25](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/25) - orchestration review | Identify one duplicated decision worth sharing or document why no change is needed. Reuse the execution/validation journey; preserve approval, pause/resume and no-replay semantics. |

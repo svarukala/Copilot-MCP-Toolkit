@@ -1090,7 +1090,7 @@ to those private artifacts; obtain separately reviewed inputs if future work doe
 
 ## Recommended next session
 
-For WIQD integration, start with [UX1 in the offline queue](progress-tracker.md#offline-queue).
+For WIQD integration, start with [CLI1 in the offline queue](progress-tracker.md#offline-queue).
 For the separate custom federated connector demo, see
 [FCC onboarding](federated-connectors.md) and FCC1-FCC5 in the tracker.
 Local schema/plan/bundle support, synthetic demo documentation and packed
@@ -1344,10 +1344,11 @@ still need explicit selection. No live operation is implied by this code.
 
 H1 and H3 provide the [local contract and exporter](consumer-handoff.md).
 The [H4 rehearsal](wiqd-walkthrough.md) and [installed CLI review](wiqd-handoff.md#installed-wiqd-compatibility)
-cover synthetic authoring and local packaging, not consumer execution. Next is
-[UX1 #20](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/20): clarify
-when to use direct REST, an existing MCP endpoint or a new server, and make
-source-only generation and bounded execution alternative entry points.
+cover synthetic authoring and local packaging, not consumer execution.
+[UX1](../README.md#recommended-path) separates local generation from fresh
+bounded execution and WIQD handoff from optional consumer drafts. Next is
+[CLI1 #23](https://github.com/svarukala/Copilot-MCP-Toolkit/issues/23): compare
+`--summary`, `--progress` and `--compact` in help and command validation.
 
 Follow the [offline queue](progress-tracker.md#offline-queue) one item at a
 time. No extension, live registration, package upload or proof replay is
