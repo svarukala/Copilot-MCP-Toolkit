@@ -1,6 +1,6 @@
 # Progress and scenario tracker
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-24.
 
 This is the single progress index for the independent toolkit. Update statuses
 with concrete commits/checks as work lands. "Implemented/offline verified" does
@@ -9,6 +9,21 @@ Historical observations are not fresh approvals or independent-runtime evidence.
 
 **Offline queue complete.** Review the [H6 prerequisites](wiqd-handoff.md#h6-gono-go-checklist)
 with WIQD before seeking separate approval for a new live scenario. H7 remains deferred.
+
+## H6 offline preparation (2026-12-24)
+
+**Not cleared for live use.** On `9d7b887`, two synthetic Entra configurations
+differed only in whether they listed the token-store caller alongside the
+discovery client. Both produced a fresh handoff and passed the structural
+assertion on one simulated tool call. Neither established consumer access.
+The simulated registration URI also differed from the descriptor URI:
+the [portal Scope](auth-registration.md#post-registration-settings-completion)
+used the registration URI, not the discovery URI.
+
+WIQD 1.4.0 help distinguishes offline source checks, package upload and
+Marketplace diagnostics. The [proposed pilot](wiqd-handoff.md#proposed-h6-pilot-for-review)
+still needs a confirmed personal-test evidence path and enforceable call
+limits. No sign-in, provider call, registration, upload or change to WIQD.
 
 ## Orchestration review (2026-12-19)
 

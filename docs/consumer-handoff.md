@@ -76,13 +76,20 @@ Expired metadata remains inspectable as **stale**, without renewal or execution
 authority. Future/noncanonical timestamps are rejected. Even valid-age metadata
 does not establish authentication, endpoint health or consumer acceptance.
 
-Entra scope is the unqualified scope name; the required consumer permission is
-`resourceIdentifier + "/" + scope`. These are requirements, not a consumer
-registration or a claim that allowed clients have consent. Generic OAuth,
-credential-reference mapping and provider-specific requirements are not covered
-by version 1; fail explicitly rather than infer an authentication scheme.
-H2 must still reconcile WIQD registration URI/audience/scope/token-store client
-access and restrictions. H6 requires separately approved real consumer acceptance.
+For Entra, `authentication.scope` is the short delegated permission name.
+The Toolkit requests `resourceIdentifier + "/" + scope` for **discovery**.
+The handoff does not contain the consumer's SSO registration.
+
+For **consumer SSO**, check the [existing registration](auth-registration.md#post-registration-settings-completion).
+The portal Scope uses its returned Application ID URI plus `/` and the
+exact permission name. If the URI is missing, stop. If it differs from
+`resourceIdentifier`, verify both URIs and the permission on the same
+resource app before proceeding. Do not substitute the discovery URI or
+change the runtime's audience or `scp` checks.
+
+An allowed discovery client does not establish consumer access or consent.
+Generic OAuth, credential-reference mapping and provider-specific settings
+are outside version 1. Verify these separately rather than inferring them.
 
 ## Privacy and export boundary
 

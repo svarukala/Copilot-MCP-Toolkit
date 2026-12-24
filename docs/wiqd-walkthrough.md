@@ -89,10 +89,11 @@ them or inferring absent annotation hints.
 
 ## 3. Compose twice, then inspect
 
-The fixture's Entra resource is `authentication.resourceClientId`, not a
-credential reference. Its requested permission is `resourceIdentifier` plus
-`/Mcp.Read`. The tenant and `allowedClientIds` constrain callers; the sample
-does **not** establish that the Microsoft 365 token-store caller is allowed.
+The fixture's `authentication.resourceClientId` identifies the resource app,
+not a credential reference. `resourceIdentifier` plus `/Mcp.Read` describes
+the **discovery** scope. The fixture has no [consumer SSO registration](consumer-handoff.md#output-contract)
+from which to determine the portal Scope, and `allowedClientIds` omits the
+Microsoft Enterprise token-store caller.
 
 Use an invented reference **only** to exercise the manifest shape. For real
 use, stop if the existing SSO registration is absent or its tenant, resource,

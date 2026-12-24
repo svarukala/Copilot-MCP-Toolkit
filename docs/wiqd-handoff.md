@@ -110,8 +110,12 @@ item; local success is not permission to perform the checks.
   to the endpoint/base URL, resource app, organization and intended consumer
   app restrictions. Verify its returned Application ID URI in `identifierUris`
   without dropping existing URIs. Check the consent redirect, exact delegated
-  permission and consent. The requested scope is the registered URI plus `/`
-  and the permission name, not the short runtime `scp` value alone.
+  permission and consent. Compare [discovery and SSO scopes](consumer-handoff.md#output-contract)
+  separately. For example, discovery might request
+  `api://55555555-1111-4111-8111-111111111111/Records.Read`
+  while the portal requires `api://auth.example.com/synthetic/Records.Read`.
+  Verify both URIs on the same resource app. Neither full string replaces
+  the short `Records.Read` permission in `scp`.
 - [ ] Confirm preauthorization **and** the endpoint allowlist for the Microsoft
   Enterprise token-store caller `ab3be6b7-f5df-413d-ac2d-abf1e3fd9c0b`.
   A Toolkit discovery client is not that caller. Check the actual consumer's
@@ -124,6 +128,23 @@ item; local success is not permission to perform the checks.
   manifest and ZIP. Record discovery, proof, registration/settings, uploaded
   package validation and attributed Cowork execution separately. Keep raw
   evidence private; a failed or uncertain dispatch remains consumed.
+
+### Proposed H6 pilot for review
+
+Use one existing Entra-protected test endpoint, one connector, one operator
+and two synthetic records. Reserve record A for a separately approved
+Toolkit proof and record B for one personal Cowork lookup. Keep B's expected
+value out of the prompt, tool metadata and package. Require evidence that
+the intended connector invoked the tool for B **and** that the answer matches
+the fixture. A plausible answer or an invocation receipt alone is insufficient.
+
+Before approval, agree with the endpoint owner on how to enforce one backend
+read per record, account for discovery and re-list requests, and stop on
+uncertain dispatch. One prompt is not a call limit. Confirm with WIQD how
+to identify the acquired connector and obtain invocation evidence for a
+personal test. WIQD 1.4.0 lists `plugin validate --cowork-test-file` under
+Marketplace only, not offline source validation. Do not expand the pilot to
+Marketplace, upload, installation or sharing without separate approval.
 
 ## Distribution decision
 
